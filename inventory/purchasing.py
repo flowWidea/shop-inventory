@@ -58,6 +58,10 @@ def receive_order(order, received):
         quantity, expiry_date = received.get(item.pk, (0, None))
         if quantity <= 0:
             continue
+        if quantity > item.quantity_ordered:
+            raise ValueError(
+                f"{item.product.name}: you ordered only {item.quantity_ordered}."
+            )
         receive_stock(
             item.product, quantity, item.unit_cost, order.supplier, expiry_date
         )
@@ -70,7 +74,8 @@ def receive_order(order, received):
 
 
 @transaction.atomic
-def cancel_order(order):
+def cancel_order(order, by_supplier=False):
     order = lock_open_order(order)
     order.status = PurchaseOrder.Status.CANCELLED
-    order.save(update_fields=["status"])
+    order.cancelled_by_supplier = by_supplier
+    order.save(update_fields=["status", "cancelled_by_supplier"])

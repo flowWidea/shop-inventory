@@ -15,6 +15,7 @@ from .purchasing_forms import (
     SupplierForm,
 )
 from .views import get_business
+from .reliability import supplier_score
 
 
 def shop_required(view):
@@ -34,7 +35,8 @@ def shop_required(view):
 @shop_required
 def supplier_list(request, business):
     suppliers = Supplier.objects.filter(business=business)
-    return render(request, "inventory/supplier_list.html", {"suppliers": suppliers})
+    rows = [(supplier, supplier_score(supplier)) for supplier in suppliers]
+    return render(request, "inventory/supplier_list.html", {"rows": rows})
 
 
 @shop_required
@@ -69,9 +71,12 @@ def supplier_detail(request, business, pk):
         return redirect("supplier_detail", pk=supplier.pk)
     prices = supplier.prices.select_related("product").order_by("product__name")
     return render(
-        request,
-        "inventory/supplier_detail.html",
-        {"supplier": supplier, "prices": prices, "form": form},
+                {
+            "supplier": supplier,
+            "prices": prices,
+            "form": form,
+            "score": supplier_score(supplier),
+        },
     )
 
 
@@ -176,7 +181,7 @@ def order_detail(request, business, pk):
 def order_cancel(request, business, pk):
     order = get_object_or_404(PurchaseOrder, pk=pk, business=business)
     try:
-        cancel_order(order)
+            cancel_order(order, by_supplier="by_supplier" in request.POST)
     except ValueError as problem:
         messages.error(request, str(problem))
     else:

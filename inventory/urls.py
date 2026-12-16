@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import product_views, purchasing_views, sales_views, views
+from . import product_views, purchasing_views, sales_views, views, dashboard
 
 urlpatterns = [
     path("", views.product_list, name="product_list"),
@@ -26,4 +26,5 @@ urlpatterns = [
         name="order_cancel",
     ),
     path("stock/write-off/", views.write_off_view, name="write_off"),
+    path("dashboard/", dashboard.dashboard, name="dashboard"),
 ]

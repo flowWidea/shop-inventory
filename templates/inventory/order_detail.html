@@ -40,6 +40,10 @@
 {% if is_open %}
   <form method="post" action="{% url 'order_cancel' order.pk %}" class="mt-2">
     {% csrf_token %}
+    <label class="form-check-label me-2">
+  <input class="form-check-input" type="checkbox" name="by_supplier">
+  Supplier could not deliver
+</label>
     <button class="btn btn-outline-danger btn-sm" type="submit">Cancel order</button>
   </form>
 {% endif %}

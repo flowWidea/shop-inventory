@@ -172,6 +172,7 @@ class PurchaseOrder(models.Model):
     ordered_at = models.DateTimeField(default=timezone.now)
     expected_date = models.DateField()
     received_date = models.DateField(null=True, blank=True)
+    cancelled_by_supplier = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-ordered_at", "-pk"]

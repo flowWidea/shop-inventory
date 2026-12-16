@@ -8,10 +8,13 @@
   <a class="btn btn-dark" href="{% url 'supplier_add' %}">Add supplier</a>
 </div>
 <ul class="list-group">
-  {% for supplier in suppliers %}
+  {% for supplier, score in rows %}
     <li class="list-group-item">
       <a href="{% url 'supplier_detail' supplier.pk %}">{{ supplier.name }}</a>
       {% if supplier.phone %}<span class="text-muted">({{ supplier.phone }})</span>{% endif %}
+      <span class="float-end">
+  {% if score %}Score {{ score.score }}/100{% else %}No deliveries yet{% endif %}
+</span>
     </li>
   {% empty %}
     <li class="list-group-item">No suppliers yet.</li>
