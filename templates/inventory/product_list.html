@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if not business %}
+  <p>No shop is linked to this account yet. Add one in the <a href="{% url 'admin:index' %}">admin panel</a>.</p>
+{% else %}
+  <h1 class="h3 mb-3">{{ business.name }}: products</h1>
+  <div class="table-responsive">
+    <table class="table table-striped">
+      <thead>
+        <tr><th>Product</th><th>Unit</th><th>Reorder level</th></tr>
+      </thead>
+      <tbody>
+        {% for product in products %}
+          <tr>
+            <td>{{ product.name }}</td>
+            <td>{{ product.get_unit_display }}</td>
+            <td>{{ product.reorder_level }}</td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="3">No products yet. Add your first one in the admin panel.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endif %}
+{% endblock %}
