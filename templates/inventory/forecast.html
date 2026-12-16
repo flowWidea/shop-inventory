@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Forecast and reorder · SmartStock{% endblock %}
+{% block content %}
+<h1 class="h3">Forecast and reorder</h1>
+<form class="row g-2 mb-3">
+  <div class="col-sm-5 col-lg-3"><label class="form-label" for="product">Product</label>
+    <select class="form-select" id="product" name="product">{% for r in rows %}<option value="{{ r.product.pk }}" {% if r.product == chosen %}selected{% endif %}>{{ r.product.name }}</option>{% endfor %}</select></div>
+  <div class="col-sm-4 col-lg-3"><label class="form-label" for="service">Service level</label>
+    <select class="form-select" id="service" name="service"><option value="90" {% if service == "90" %}selected{% endif %}>90%</option><option value="95" {% if service == "95" %}selected{% endif %}>95%</option><option value="99" {% if service == "99" %}selected{% endif %}>99%</option></select></div>
+  <div class="col-sm-3 align-self-end"><button class="btn btn-dark">Update</button></div>
+</form>
+<div class="card card-body mb-3">
+  {% if chart %}
+    <h2 class="h6">Weekly demand for {{ chosen.name }}, with 4-week forecast and approximate 95% range</h2>
+    <canvas id="chart" height="90" aria-label="Demand forecast chart"></canvas>
+    <p class="small text-muted mb-0">{% if error is not None %}Back-test on the last 4 weeks: average error {{ error }} {{ chosen.unit }} per week.{% else %}A back-test needs 8 weeks of history.{% endif %}</p>
+  {% else %}<p class="mb-0">A forecast needs at least 14 days of sales history.</p>{% endif %}
+</div>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Product</th><th>Stock</th><th>Daily demand</th><th>Lead days</th><th>Safety stock</th><th>Reorder point</th><th>Days left</th><th>Sales at risk (Rs)</th><th>Suggested order</th></tr></thead>
+  <tbody>{% for r in rows %}<tr>
+    <td>{{ r.product.name }} {% if r.plan.at_risk %}<span class="badge text-bg-danger">At risk</span>{% endif %}</td>
+    <td>{{ r.product.stock|default:0|floatformat:"-2" }}</td>
+    {% if r.plan %}<td>{{ r.plan.average }}</td><td>{{ r.lead }}</td><td>{{ r.plan.safety }}</td><td>{{ r.plan.point }}</td><td>{{ r.plan.days_left }}</td><td>{{ r.risk|floatformat:0 }}</td><td>{{ r.plan.order }}</td>
+    {% else %}<td colspan="7">Not enough sales history</td>{% endif %}
+  </tr>{% empty %}<tr><td colspan="9">Add a product to begin.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% if chart %}{{ chart|json_script:"chart-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const d = JSON.parse(document.getElementById("chart-data").textContent);
+const line = (label, data, color, dash) => ({label, data, borderColor: color, borderDash: dash});
+new Chart(document.getElementById("chart"), {type: "line", data: {labels: d.labels, datasets: [
+  line("Actual", d.actual, "#2563EB"), line("Forecast", d.value, "#14B8A6"),
+  line("Low", d.low, "#94a3b8", [4, 4]), line("High", d.high, "#94a3b8", [4, 4])]}});
+</script>{% endif %}
+{% endblock %}

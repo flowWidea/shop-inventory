@@ -8,6 +8,10 @@
     <h1 class="h3 mb-0">{{ business.name }}: products</h1>
     <a class="btn btn-dark" href="{% url 'product_add' %}">Add product</a>
   </div>
+  <div class="row g-2 mb-3">
+    <div class="col-sm-6 col-lg-4"><input id="q" class="form-control" type="search" placeholder="Filter by name" value="{{ request.GET.q }}"></div>
+    <div class="col-sm-4 col-lg-3"><select id="status" class="form-select"><option value="">All statuses</option><option>In stock</option><option>Low stock</option><option>Out of stock</option></select></div>
+  </div>
   <div class="table-responsive">
     <table class="table table-striped">
       <thead>
@@ -21,11 +25,9 @@
             <td>{{ product.stock|floatformat:2 }}</td>
             <td>{{ product.reorder_level }}</td>
             <td>
-              {% if product.stock <= product.reorder_level %}
-                <span class="badge text-bg-danger">Low stock</span>
-              {% else %}
-                <span class="badge text-bg-success">OK</span>
-              {% endif %}
+              {% if product.stock <= 0 %}<span class="badge text-bg-danger">Out of stock</span>
+              {% elif product.stock <= product.reorder_level %}<span class="badge text-bg-warning">Low stock</span>
+              {% else %}<span class="badge text-bg-success">In stock</span>{% endif %}
             </td>
             <td><a href="{% url 'product_edit' product.pk %}">Edit</a></td>
           </tr>
@@ -36,4 +38,16 @@
     </table>
   </div>
 {% endif %}
+<script>
+  const q = document.getElementById("q"), st = document.getElementById("status");
+  function filterRows() {
+    document.querySelectorAll("tbody tr").forEach(row => {
+      const badge = row.querySelector(".badge");
+      if (!badge) return;
+      row.hidden = !row.cells[0].textContent.toLowerCase().includes(q.value.trim().toLowerCase())
+        || (st.value && badge.textContent.trim() !== st.value);
+    });
+  }
+  if (q) { q.oninput = st.onchange = filterRows; filterRows(); }
+</script>
 {% endblock %}

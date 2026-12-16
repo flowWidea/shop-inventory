@@ -1,45 +1,53 @@
 {% extends "base.html" %}
-
-{% block title %}Dashboard{% endblock %}
-
+{% block title %}Dashboard · SmartStock{% endblock %}
 {% block content %}
-<h1 class="h3 mb-1">Welcome back, {{ business.name }}</h1>
-<p class="text-muted">Here is your shop today.</p>
+<h1 class="h3">{{ business.name }}</h1>
 <div class="row g-3 mb-3">
-  <div class="col-6 col-xl-3"><div class="card card-body h-100"><i class="icon bi bi-graph-up-arrow mb-2"></i><span class="text-muted small">Stock value at cost</span><strong class="fs-4">Rs {{ stock_value|floatformat:"0g" }}</strong></div></div>
-  <div class="col-6 col-xl-3"><div class="card card-body h-100"><i class="icon bi bi-exclamation-circle mb-2"></i><span class="text-muted small">Low stock products</span><strong class="fs-4">{{ low_stock }}</strong></div></div>
-  <div class="col-6 col-xl-3"><div class="card card-body h-100"><i class="icon bi bi-clock mb-2"></i><span class="text-muted small">Batches expiring in 30 days</span><strong class="fs-4">{{ expiring }}</strong></div></div>
-  <div class="col-6 col-xl-3"><div class="card card-body h-100"><i class="icon bi bi-trash mb-2"></i><span class="text-muted small">Written off this month</span><strong class="fs-4">Rs {{ loss|floatformat:"0g" }}</strong></div></div>
+  {% include "inventory/_metric.html" with icon="wallet2" label="Inventory value (Rs)" value=stock_value|floatformat:"0g" %}
+  {% include "inventory/_metric.html" with icon="box" label="Total products" value=product_count %}
+  {% include "inventory/_metric.html" with icon="stack" label="Units in stock (all units)" value=units|floatformat:"-2g" %}
+  {% include "inventory/_metric.html" with icon="exclamation-triangle" label="Low stock items" value=low_stock %}
+  {% include "inventory/_metric.html" with icon="truck" label="Suppliers" value=supplier_count %}
+  {% include "inventory/_metric.html" with icon="clock" label="Batches expiring soon" value=expiring %}
+  {% include "inventory/_metric.html" with icon="trash" label="Written off this month (Rs)" value=loss|floatformat:"0g" %}
+</div>
+<div class="card card-body mb-3" style="border-left:4px solid var(--teal)">
+  <h2 class="h5"><i class="bi bi-stars text-primary"></i> Stock insights</h2>
+  <p class="small text-muted">Calculated from the last 30 days of sales.</p>
+  {% for product, days_left, amount in insights %}
+    <div class="border-top py-2"><strong>{{ product.name }}</strong>:
+    {% if days_left is not None %}about {{ days_left }} days of stock left. Consider ordering {{ amount }} {{ product.unit }}.
+    {% else %}no sales in 30 days, {{ amount }} {{ product.unit }} sitting in stock.{% endif %}</div>
+  {% empty %}<p class="mb-0">Nothing needs attention yet.</p>{% endfor %}
 </div>
 <div class="row g-3 mb-3">
-  <div class="col-md-4"><a class="card card-body text-decoration-none" href="{% url 'product_list' %}"><strong>View inventory</strong><span class="text-muted small">{{ product_count }} products</span></a></div>
-  <div class="col-md-4"><a class="card card-body text-decoration-none" href="{% url 'record_sale' %}"><strong>Record a sale</strong><span class="text-muted small">Updates stock straight away</span></a></div>
-  <div class="col-md-4"><a class="card card-body text-decoration-none" href="{% url 'order_create' %}"><strong>New purchase order</strong><span class="text-muted small">Restock from a supplier</span></a></div>
-</div>
-<div class="card card-body mb-3">
-  <h2 class="h5">Sales in the last 30 days (Rs)</h2>
-  <canvas id="sales" height="90"></canvas>
+  <div class="col-lg-8"><div class="card card-body h-100"><h2 class="h6">Stock in vs stock out</h2><canvas id="flow"></canvas></div></div>
+  <div class="col-lg-4"><div class="card card-body h-100"><h2 class="h6">Units by product (top 6)</h2><canvas id="mix"></canvas></div></div>
+  <div class="col-md-4"><div class="card card-body h-100"><h2 class="h6">Sales, 30 days (Rs)</h2><canvas id="sales"></canvas></div></div>
+  <div class="col-md-4"><div class="card card-body h-100"><h2 class="h6">Top products (Rs)</h2><canvas id="top"></canvas></div></div>
+  <div class="col-md-4"><div class="card card-body h-100"><h2 class="h6">Supplier scores</h2><canvas id="suppliers"></canvas></div></div>
 </div>
 <div class="row g-3">
-  <div class="col-md-6"><div class="card card-body h-100"><h2 class="h5">Top 5 products by sales (Rs)</h2><canvas id="top"></canvas></div></div>
-  <div class="col-md-6"><div class="card card-body h-100"><h2 class="h5">Supplier scores</h2><canvas id="suppliers"></canvas></div></div>
+  <div class="col-lg-6"><div class="card card-body h-100"><h2 class="h6">Low stock alerts</h2>
+    {% for product, stock in low_items %}<div class="border-top py-2 d-flex justify-content-between"><a href="{% url 'product_edit' product.pk %}">{{ product.name }}</a><span>{{ stock }} {{ product.unit }}</span></div>
+    {% empty %}<p class="mb-0">All products are above their reorder level.</p>{% endfor %}</div></div>
+  <div class="col-lg-6"><div class="card card-body h-100"><h2 class="h6">Recent stock movements</h2>
+    {% for m in recent %}<div class="border-top py-2 d-flex justify-content-between gap-2"><span>{{ m.batch.product.name }} · {{ m.get_kind_display }}</span><span>{{ m.quantity }} · {{ m.created_at|date:"M d" }}</span></div>
+    {% empty %}<p class="mb-0">No movements yet.</p>{% endfor %}</div></div>
 </div>
 {{ charts|json_script:"chart-data" }}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
-  const data = JSON.parse(document.getElementById("chart-data").textContent);
-  function draw(id, type, max) {
-    new Chart(document.getElementById(id), {
-      type: type,
-      data: { labels: data[id].labels, datasets: [{ data: data[id].values }] },
-      options: {
-        plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true, max: max } }
-      }
-    });
-  }
-  draw("sales", "line");
-  draw("top", "bar");
-  draw("suppliers", "bar", 100);
+const data = JSON.parse(document.getElementById("chart-data").textContent);
+const blue = "#2563EB", teal = "#14B8A6";
+function draw(id, type, sets, legend) {
+  new Chart(document.getElementById(id), {type, data: {labels: data[id].labels, datasets: sets},
+    options: {plugins: {legend: {display: legend}}}});
+}
+draw("flow", "bar", [{label: "In", data: data.flow.in, backgroundColor: blue}, {label: "Out", data: data.flow.out, backgroundColor: teal}], true);
+draw("mix", "doughnut", [{data: data.mix.values, backgroundColor: [blue, teal, "#93c5fd", "#99f6e4", "#1e3a8a", "#cbd5e1"]}], true);
+draw("sales", "line", [{data: data.sales.values, borderColor: blue}], false);
+draw("top", "bar", [{data: data.top.values, backgroundColor: blue}], false);
+draw("suppliers", "bar", [{data: data.suppliers.values, backgroundColor: teal}], false);
 </script>
 {% endblock %}

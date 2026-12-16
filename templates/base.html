@@ -1,66 +1,69 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}SmartStock{% endblock %}</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
-  <style>
-    :root { --brand: #1d5bd8; --ink: #0f172a; --muted: #64748b; --bg: #f3f8fe; }
-    body { background: var(--bg); color: var(--ink); font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
-    h1, h2 { font-weight: 800; }
-    .side { background: #fff; width: 230px; min-height: 100vh; box-shadow: 4px 0 20px #0f172a0d; }
-    .logo { background: var(--brand); color: #fff; border-radius: 10px; padding: .35rem .6rem; }
-    .side .nav-link { color: var(--muted); font-weight: 500; border-radius: 10px; }
-    .side .nav-link i { margin-right: .6rem; }
-    .side .nav-link:hover, .side .nav-link.active { background: #eaf1fd; color: var(--ink); }
-    .card, .table-responsive, .list-group { background: #fff; border: 0; border-radius: 14px; box-shadow: 0 6px 20px #0f172a12; }
-    .table-responsive { padding: .5rem 1rem; }
-    .table { --bs-table-bg: transparent; }
-    .icon { display: inline-block; width: fit-content; background: #eaf1fd; color: var(--brand); border-radius: 10px; padding: .4rem .7rem; font-size: 1.2rem; }
-    .btn-dark { --bs-btn-bg: var(--brand); --bs-btn-border-color: var(--brand); --bs-btn-hover-bg: #1748ad; }
-    .form-control, .form-select { border-radius: 10px; }
-    @media (max-width: 767px) {
-      .side { width: 100%; min-height: 0; }
-      .side .nav { flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}SmartStock{% endblock %}</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#2563EB;--soft:#EAF3FF;--bg:#F4F8FC;--ink:#172554;--teal:#14B8A6;--line:#e3ebf6}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;--bs-body-color:#172554}
+h1,h2{font-weight:700;letter-spacing:-.02em}
+.side{background:#fff;width:232px;min-height:100vh;border-right:1px solid var(--line)}
+.logo{background:linear-gradient(135deg,var(--blue),var(--teal));color:#fff;border-radius:10px;padding:.35rem .6rem}
+.side .nav-link{color:#52618a;border-radius:10px;font-weight:500;transition:.2s}
+.side .nav-link i{margin-right:.65rem}
+.side .nav-link:hover,.side .nav-link.active{background:var(--soft);color:var(--blue)}
+.card,.table-responsive,.list-group{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #1725540a}
+a.card{transition:.2s}a.card:hover{transform:translateY(-2px);border-color:var(--blue)}
+.table-responsive{padding:.25rem .75rem}.table{--bs-table-bg:transparent;margin:0;vertical-align:middle}
+.table th{font-size:.75rem;text-transform:uppercase;color:#64748b;font-weight:600}
+.btn-dark{--bs-btn-bg:var(--blue);--bs-btn-border-color:var(--blue);--bs-btn-hover-bg:#1d4ed8;--bs-btn-hover-border-color:#1d4ed8;--bs-btn-active-bg:#1d4ed8}
+.btn,.form-control,.form-select{border-radius:10px}
+.icon{width:fit-content;background:var(--soft);color:var(--blue);border-radius:10px;padding:.3rem .6rem}
+@media(max-width:767px){.side{width:100%;min-height:0;border-bottom:1px solid var(--line)}.side .nav{flex-direction:row!important;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap}}
+</style>
 </head>
 <body>
-  <div class="d-md-flex">
-    {% if user.is_authenticated %}
-      {% with page=request.resolver_match.url_name %}
-      <aside class="side p-3 flex-shrink-0">
-        <div class="d-flex align-items-center gap-2 mb-4">
-          <span class="logo"><i class="bi bi-box-seam"></i></span>
-          <strong class="fs-5">SmartStock</strong>
-        </div>
-        <nav class="nav flex-column gap-1">
-          <a class="nav-link {% if page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-grid"></i>Dashboard</a>
-          <a class="nav-link {% if page == 'product_list' %}active{% endif %}" href="{% url 'product_list' %}"><i class="bi bi-box"></i>Inventory</a>
-          <a class="nav-link {% if page == 'receive_stock' %}active{% endif %}" href="{% url 'receive_stock' %}"><i class="bi bi-download"></i>Receive stock</a>
-          <a class="nav-link {% if page == 'record_sale' %}active{% endif %}" href="{% url 'record_sale' %}"><i class="bi bi-cart"></i>New sale</a>
-          <a class="nav-link {% if page == 'sales_list' %}active{% endif %}" href="{% url 'sales_list' %}"><i class="bi bi-graph-up"></i>Sales</a>
-          <a class="nav-link {% if page == 'expiry_list' %}active{% endif %}" href="{% url 'expiry_list' %}"><i class="bi bi-clock"></i>Expiring</a>
-          <a class="nav-link {% if page == 'write_off' %}active{% endif %}" href="{% url 'write_off' %}"><i class="bi bi-trash"></i>Write off</a>
-          <a class="nav-link {% if page == 'supplier_list' %}active{% endif %}" href="{% url 'supplier_list' %}"><i class="bi bi-truck"></i>Suppliers</a>
-          <a class="nav-link {% if page == 'order_list' %}active{% endif %}" href="{% url 'order_list' %}"><i class="bi bi-receipt"></i>Orders</a>
-        </nav>
-        <form method="post" action="{% url 'logout' %}" class="border-top mt-3 pt-3">
-          {% csrf_token %}
-          <button class="btn btn-link text-danger text-decoration-none" type="submit"><i class="bi bi-box-arrow-right"></i> Log out</button>
-        </form>
-      </aside>
-      {% endwith %}
-    {% endif %}
-    <main class="flex-grow-1 p-3 p-md-4" style="min-width: 0">
-      {% for message in messages %}
-        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}success{% endif %}">{{ message }}</div>
-      {% endfor %}
-      {% block content %}{% endblock %}
-    </main>
+<div class="d-md-flex">
+{% if user.is_authenticated %}{% with page=request.resolver_match.url_name %}
+<aside class="side p-3 flex-shrink-0">
+  <div class="d-flex align-items-center gap-2 mb-4">
+    <span class="logo"><i class="bi bi-box-seam"></i></span>
+    <div><strong class="fs-5">SmartStock</strong><div class="text-muted" style="font-size:.68rem">Smarter Inventory. Better Decisions.</div></div>
   </div>
+  <nav class="nav flex-column gap-1">
+    <a class="nav-link {% if page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-grid"></i>Dashboard</a>
+    <a class="nav-link {% if page == 'forecast' %}active{% endif %}" href="{% url 'forecast' %}"><i class="bi bi-stars"></i>Forecast and reorder</a>
+    <a class="nav-link {% if page == 'product_list' %}active{% endif %}" href="{% url 'product_list' %}"><i class="bi bi-box"></i>Inventory</a>
+    <a class="nav-link {% if page == 'receive_stock' %}active{% endif %}" href="{% url 'receive_stock' %}"><i class="bi bi-download"></i>Receive stock</a>
+    <a class="nav-link {% if page == 'record_sale' %}active{% endif %}" href="{% url 'record_sale' %}"><i class="bi bi-cart"></i>New sale</a>
+    <a class="nav-link {% if page == 'sales_list' %}active{% endif %}" href="{% url 'sales_list' %}"><i class="bi bi-graph-up"></i>Sales</a>
+    <a class="nav-link {% if page == 'expiry_list' %}active{% endif %}" href="{% url 'expiry_list' %}"><i class="bi bi-clock"></i>Expiring</a>
+    <a class="nav-link {% if page == 'write_off' %}active{% endif %}" href="{% url 'write_off' %}"><i class="bi bi-trash"></i>Write off</a>
+    <a class="nav-link {% if 'supplier' in page %}active{% endif %}" href="{% url 'supplier_list' %}"><i class="bi bi-truck"></i>Suppliers</a>
+    <a class="nav-link {% if 'order' in page %}active{% endif %}" href="{% url 'order_list' %}"><i class="bi bi-receipt"></i>Orders</a>
+    {% if user.is_staff %}<a class="nav-link" href="{% url 'admin:index' %}"><i class="bi bi-people"></i>User management</a>{% endif %}
+  </nav>
+  <form method="post" action="{% url 'logout' %}" class="border-top mt-3 pt-2">{% csrf_token %}
+    <button class="btn btn-link text-danger text-decoration-none" type="submit"><i class="bi bi-box-arrow-right"></i> Log out</button>
+  </form>
+</aside>
+{% endwith %}{% endif %}
+<main class="flex-grow-1 p-3 p-md-4" style="min-width:0">
+  {% if user.is_authenticated %}
+  <header class="d-flex flex-wrap align-items-center gap-3 mb-4">
+    <span class="fw-semibold me-auto">Welcome back, {{ user.username }}!</span>
+    <form action="{% url 'product_list' %}" role="search"><input class="form-control" type="search" name="q" placeholder="Search products" aria-label="Search products"></form>
+    <a class="btn btn-light border" href="{% url 'expiry_list' %}" aria-label="Expiry alerts"><i class="bi bi-bell"></i></a>
+    <span class="badge rounded-pill text-primary" style="background:var(--soft)">{% if user.is_staff %}Administrator{% else %}Shop owner{% endif %}</span>
+  </header>
+  {% endif %}
+  {% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}success{% endif %}">{{ message }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</div>
 </body>
 </html>

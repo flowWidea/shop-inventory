@@ -61,16 +61,13 @@ def dashboard(request):
     ).aggregate(
         total=Sum(F("quantity") * F("batch__unit_cost"), output_field=MONEY)
     )["total"] or Decimal("0")
-    
-    
-    
+
     stock_value = StockBatch.objects.filter(
         Q(expiry_date__isnull=True) | Q(expiry_date__gte=today),
         product__business=business,
     ).aggregate(
         total=Sum(F("quantity") * F("unit_cost"), output_field=MONEY)
     )["total"] or Decimal("0")
-    
 
     scores = [
         (s.name, supplier_score(s))
@@ -78,7 +75,38 @@ def dashboard(request):
     ]
     scores = [(name, score["score"]) for name, score in scores if score]
 
+    units = sum((p.stock or 0) for p in products)
+    sold = dict(sales.values_list("product_id").annotate(n=Sum("quantity")).order_by())
+    low_items, insights = [], []
+    for p in products:
+        stock = p.stock or Decimal("0")
+        if stock <= p.reorder_level:
+            low_items.append((p, stock))
+        daily_use = sold.get(p.pk, Decimal("0")) / 30
+        if daily_use and stock / daily_use <= 7:
+            need = max(daily_use * 14 - stock, Decimal("0"))
+            insights.append((p, int(stock / daily_use), round(need, 1)))
+        elif stock and not daily_use:
+            insights.append((p, None, stock))
+
+    movements = StockMovement.objects.filter(batch__product__business=business)
+    flow = {}
+    for kind in (StockMovement.Kind.IN, StockMovement.Kind.SALE):
+        rows = dict(
+            movements.filter(kind=kind, created_at__date__gte=days[0])
+            .annotate(day=TruncDate("created_at"))
+            .values("day").annotate(n=Sum("quantity")).order_by()
+            .values_list("day", "n")
+        )
+        flow[kind] = [abs(float(rows.get(day, 0))) for day in days]
+    mix = sorted(
+        ((p.name, float(p.stock or 0)) for p in products), key=lambda r: -r[1]
+    )[:6]
+
     charts = {
+        "flow": {"labels": [d.strftime("%b %d") for d in days],
+                 "in": flow["IN"], "out": flow["SALE"]},
+        "mix": {"labels": [n for n, _ in mix], "values": [v for _, v in mix]},
         "sales": {
             "labels": [day.strftime("%b %d") for day in days],
             "values": [float(daily.get(day, 0)) for day in days],
@@ -97,6 +125,11 @@ def dashboard(request):
         "inventory/dashboard.html",
         {
             "charts": charts,
+            "units": units,
+            "supplier_count": Supplier.objects.filter(business=business).count(),
+            "recent": movements.select_related("batch__product").order_by("-created_at")[:6],
+            "low_items": low_items[:6],
+            "insights": insights[:6],
             "low_stock": low_stock,
             "expiring": expiring,
             "loss": -loss,

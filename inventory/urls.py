@@ -1,8 +1,11 @@
 from django.urls import path
 
+from .forecast_views import forecast_page
+
 from . import product_views, purchasing_views, sales_views, views, dashboard
 
 urlpatterns = [
+    path("forecast/", forecast_page, name="forecast"),
     path("", views.product_list, name="product_list"),
     path("products/new/", product_views.product_edit, name="product_add"),
     path("products/<int:pk>/edit/", product_views.product_edit, name="product_edit"),

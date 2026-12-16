@@ -23,9 +23,10 @@
               <span class="badge text-bg-warning">Expiring soon</span>
             {% endif %}
           </td>
+          <td><a href="{% url 'write_off' %}?batch={{ batch.pk }}">Write off</a></td>
         </tr>
       {% empty %}
-        <tr><td colspan="6">Nothing is expiring in the next 30 days.</td><td><a href="{% url 'write_off' %}?batch={{ batch.pk }}">Write off</a></td></tr>
+        <tr><td colspan="6">Nothing is expiring in the next 30 days.</td></tr>
       {% endfor %}
     </tbody>
   </table>

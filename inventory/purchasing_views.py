@@ -71,13 +71,16 @@ def supplier_detail(request, business, pk):
         return redirect("supplier_detail", pk=supplier.pk)
     prices = supplier.prices.select_related("product").order_by("product__name")
     return render(
-                {
+        request,
+        "inventory/supplier_detail.html",
+        {
             "supplier": supplier,
             "prices": prices,
             "form": form,
             "score": supplier_score(supplier),
         },
     )
+    
 
 
 @shop_required
