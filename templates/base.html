@@ -13,6 +13,8 @@
       {% if user.is_authenticated %}
         <div class="d-flex flex-wrap gap-2 align-items-center">
           <a class="btn btn-link link-light" href="{% url 'receive_stock' %}">Receive stock</a>
+          <a class="btn btn-link link-light" href="{% url 'record_sale' %}">New sale</a>
+          <a class="btn btn-link link-light" href="{% url 'sales_list' %}">Sales</a>
           <a class="btn btn-link link-light" href="{% url 'expiry_list' %}">Expiring</a>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Sales{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Latest 50 sales</h1>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead>
+      <tr><th>Date and time</th><th>Product</th><th>Quantity</th><th>Price (Rs)</th><th>Total (Rs)</th></tr>
+    </thead>
+    <tbody>
+      {% for sale in sales %}
+        <tr>
+          <td>{{ sale.sold_at|date:"Y-m-d H:i" }}</td>
+          <td>{{ sale.product.name }}</td>
+          <td>{{ sale.quantity }}</td>
+          <td>{{ sale.unit_price }}</td>
+          <td>{{ sale.total|floatformat:2 }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">No sales yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

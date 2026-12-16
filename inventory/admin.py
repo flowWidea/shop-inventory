@@ -1,6 +1,13 @@
 from django.contrib import admin
 
-from .models import Business, Product, StockBatch, StockMovement, Supplier
+from .models import (
+    Business,
+    Product,
+    SalesRecord,
+    StockBatch,
+    StockMovement,
+    Supplier,
+)
 
 
 @admin.register(Business)
@@ -41,4 +48,12 @@ class StockBatchAdmin(ReadOnlyAdmin):
 
 @admin.register(StockMovement)
 class StockMovementAdmin(ReadOnlyAdmin):
-    list_display = ("batch", "kind", "quantity", "created_at")
+    list_display = ("batch", "kind", "quantity", "created_at") 
+    
+    
+    
+
+
+@admin.register(SalesRecord)
+class SalesRecordAdmin(ReadOnlyAdmin):
+    list_display = ("product", "quantity", "unit_price", "sold_at")
