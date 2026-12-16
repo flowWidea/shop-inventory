@@ -7,7 +7,7 @@
 <div class="table-responsive">
   <table class="table table-striped">
     <thead>
-      <tr><th>Product</th><th>Quantity</th><th>Expiry date</th><th>Supplier</th><th>Status</th></tr>
+      <tr><th>Product</th><th>Quantity</th><th>Expiry date</th><th>Supplier</th><th>Status</th><th></th></tr>
     </thead>
     <tbody>
       {% for batch in batches %}
@@ -25,7 +25,7 @@
           </td>
         </tr>
       {% empty %}
-        <tr><td colspan="5">Nothing is expiring in the next 30 days.</td></tr>
+        <tr><td colspan="6">Nothing is expiring in the next 30 days.</td><td><a href="{% url 'write_off' %}?batch={{ batch.pk }}">Write off</a></td></tr>
       {% endfor %}
     </tbody>
   </table>

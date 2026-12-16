@@ -12,6 +12,9 @@ from .forms import ReceiveStockForm
 from .models import Business, Product, StockBatch
 from .services import receive_stock
 
+from .forms import ReceiveStockForm, WriteOffForm
+from .services import receive_stock, write_off
+
 EXPIRY_WARNING_DAYS = 30
 
 
@@ -80,3 +83,28 @@ def expiry_list(request):
     return render(
         request, "inventory/expiry_list.html", {"batches": batches, "today": today}
     )
+    
+@login_required
+def write_off_view(request):
+    business = get_business(request.user)
+    if not business:
+        return redirect("product_list")
+
+    batch_id = request.GET.get("batch")
+    initial = {"batch": batch_id, "kind": "ADJUST"}
+    form = WriteOffForm(request.POST or None, business=business, initial=initial)
+    if batch_id and batch_id.isdigit():
+        batch = form.fields["batch"].queryset.filter(pk=batch_id).first()
+        if batch and batch.expiry_date and batch.expiry_date < timezone.localdate():
+            form.initial.update(kind="EXPIRED", quantity=batch.quantity)
+
+    if request.method == "POST" and form.is_valid():
+        try:
+            movement = write_off(**form.cleaned_data)
+        except ValueError as error:
+            form.add_error(None, str(error))
+        else:
+            loss = -movement.quantity * movement.batch.unit_cost
+            messages.success(request, f"Written off. Loss at cost: Rs {loss:.2f}.")
+            return redirect("expiry_list")
+    return render(request, "inventory/write_off.html", {"form": form})

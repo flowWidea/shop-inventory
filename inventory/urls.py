@@ -25,4 +25,5 @@ urlpatterns = [
         purchasing_views.order_cancel,
         name="order_cancel",
     ),
+    path("stock/write-off/", views.write_off_view, name="write_off"),
 ]

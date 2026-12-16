@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from django import forms
 from django.utils import timezone
-
+from .models import StockBatch, StockMovement
 from .models import Product, Supplier
 
 
@@ -32,3 +32,35 @@ class ReceiveStockForm(forms.Form):
         if expiry and expiry < timezone.localdate():
             raise forms.ValidationError("This stock has already expired.")
         return expiry
+    
+    
+class BatchChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, batch):
+        expiry = batch.expiry_date or "no expiry"
+        return f"{batch.product.name}: {batch.quantity} left, expiry {expiry}"
+
+
+class WriteOffForm(forms.Form):
+    batch = BatchChoiceField(queryset=StockBatch.objects.none())
+    quantity = forms.DecimalField(
+        max_digits=10, decimal_places=2, min_value=Decimal("0.01")
+    )
+    kind = forms.ChoiceField(
+        label="Reason",
+        choices=[
+            (StockMovement.Kind.EXPIRED, "Expired"),
+            (StockMovement.Kind.ADJUST, "Damaged, missing or miscounted"),
+        ],
+    )
+    note = forms.CharField(max_length=200, required=False)
+
+    def __init__(self, *args, business, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["batch"].queryset = (
+            StockBatch.objects.filter(product__business=business, quantity__gt=0)
+            .select_related("product")
+            .order_by("product__name", "expiry_date")
+        )
+        for field in self.fields.values():
+            is_select = isinstance(field.widget, forms.Select)
+            field.widget.attrs["class"] = "form-select" if is_select else "form-control"

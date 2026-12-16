@@ -61,3 +61,28 @@ def record_sale(product, quantity, unit_price):
         if remaining == 0:
             break
     return sale
+
+@transaction.atomic
+def write_off(batch, quantity, kind, note=""):
+    """Remove expired, damaged or missing stock from one batch."""
+    if kind not in (StockMovement.Kind.EXPIRED, StockMovement.Kind.ADJUST):
+        raise ValueError("Choose a valid reason.")
+    if quantity <= 0:
+        raise ValueError("Quantity must be more than zero.")
+
+    # Same lock as record_sale, so a sale and a write-off cannot overlap.
+    Product.objects.select_for_update().get(pk=batch.product_id)
+    batch = StockBatch.objects.get(pk=batch.pk)
+
+    if kind == StockMovement.Kind.EXPIRED and (
+        batch.expiry_date is None or batch.expiry_date >= timezone.localdate()
+    ):
+        raise ValueError("This batch has not expired yet.")
+    if quantity > batch.quantity:
+        raise ValueError(f"Only {batch.quantity} is left in this batch.")
+
+    batch.quantity -= quantity
+    batch.save(update_fields=["quantity"])
+    return StockMovement.objects.create(
+        batch=batch, kind=kind, quantity=-quantity, note=note
+    )
