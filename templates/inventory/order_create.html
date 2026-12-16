@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}New order{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">New purchase order</h1>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ formset.management_form }}
+  <div class="mb-3 col-md-6">
+    <label class="form-label" for="{{ form.supplier.id_for_label }}">Supplier</label>
+    {{ form.supplier }}
+    {{ form.supplier.errors }}
+  </div>
+  <p class="text-muted">Fill only the rows you need. Leave unit cost blank to use the supplier's saved price.</p>
+  {% for row in formset %}
+    <div class="row g-2 mb-2">
+      <div class="col-md-5">{{ row.product }}{{ row.product.errors }}</div>
+      <div class="col-md-3">{{ row.quantity }}{{ row.quantity.errors }}</div>
+      <div class="col-md-3">{{ row.unit_cost }}{{ row.unit_cost.errors }}</div>
+    </div>
+  {% endfor %}
+  <p class="small text-muted">Columns: product, quantity, unit cost (Rs).</p>
+  <button class="btn btn-dark" type="submit">Create order</button>
+</form>
+{% endblock %}

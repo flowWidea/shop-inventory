@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Suppliers{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Suppliers</h1>
+  <a class="btn btn-dark" href="{% url 'supplier_add' %}">Add supplier</a>
+</div>
+<ul class="list-group">
+  {% for supplier in suppliers %}
+    <li class="list-group-item">
+      <a href="{% url 'supplier_detail' supplier.pk %}">{{ supplier.name }}</a>
+      {% if supplier.phone %}<span class="text-muted">({{ supplier.phone }})</span>{% endif %}
+    </li>
+  {% empty %}
+    <li class="list-group-item">No suppliers yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

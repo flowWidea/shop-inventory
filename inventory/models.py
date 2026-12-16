@@ -91,8 +91,6 @@ class StockBatch(models.Model):
         return f"{self.product} ({self.quantity})"
 
 
-
-
 class SalesRecord(models.Model):
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="sales")
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
@@ -110,8 +108,6 @@ class SalesRecord(models.Model):
         return self.quantity * self.unit_price
 
 
-
-
 class StockMovement(models.Model):
     class Kind(models.TextChoices):
         IN = "IN", "Received"
@@ -122,18 +118,75 @@ class StockMovement(models.Model):
     batch = models.ForeignKey(
         StockBatch, on_delete=models.PROTECT, related_name="movements"
     )
-    
     sale = models.ForeignKey(
-    SalesRecord,
-    on_delete=models.PROTECT,
-    null=True,
-    blank=True,
-    related_name="movements",
+        SalesRecord,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="movements",
     )
-    
     kind = models.CharField(max_length=10, choices=Kind.choices)
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f"{self.get_kind_display()} {self.quantity}"
+
+
+class SupplierProduct(models.Model):
+    """What one supplier charges for one product, and how long delivery takes."""
+
+    supplier = models.ForeignKey(
+        Supplier, on_delete=models.CASCADE, related_name="prices"
+    )
+    product = models.ForeignKey(
+        Product, on_delete=models.CASCADE, related_name="supplier_prices"
+    )
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    lead_time_days = models.PositiveSmallIntegerField(default=3)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["supplier", "product"], name="unique_price_per_supplier"
+            )
+        ]
+
+
+class PurchaseOrder(models.Model):
+    class Status(models.TextChoices):
+        ORDERED = "ORDERED", "Ordered"
+        RECEIVED = "RECEIVED", "Received"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    business = models.ForeignKey(
+        Business, on_delete=models.CASCADE, related_name="orders"
+    )
+    supplier = models.ForeignKey(
+        Supplier, on_delete=models.PROTECT, related_name="orders"
+    )
+    status = models.CharField(
+        max_length=10, choices=Status.choices, default=Status.ORDERED
+    )
+    ordered_at = models.DateTimeField(default=timezone.now)
+    expected_date = models.DateField()
+    received_date = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-ordered_at", "-pk"]
+
+    @property
+    def total(self):
+        return sum(item.quantity_ordered * item.unit_cost for item in self.items.all())
+
+
+class PurchaseOrderItem(models.Model):
+    order = models.ForeignKey(
+        PurchaseOrder, on_delete=models.CASCADE, related_name="items"
+    )
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    quantity_ordered = models.DecimalField(max_digits=10, decimal_places=2)
+    quantity_received = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0
+    )
+    unit_cost = models.DecimalField(max_digits=10, decimal_places=2)

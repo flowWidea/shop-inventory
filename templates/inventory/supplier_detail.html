@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}{{ supplier.name }}{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">{{ supplier.name }}</h1>
+<table class="table table-striped">
+  <thead>
+    <tr><th>Product</th><th>Price (Rs)</th><th>Delivery (days)</th></tr>
+  </thead>
+  <tbody>
+    {% for row in prices %}
+      <tr><td>{{ row.product.name }}</td><td>{{ row.price }}</td><td>{{ row.lead_time_days }}</td></tr>
+    {% empty %}
+      <tr><td colspan="3">No prices yet.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+<div class="col-md-6">
+  <h2 class="h5">Add or update a price</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+      </div>
+    {% endfor %}
+    <button class="btn btn-dark" type="submit">Save price</button>
+  </form>
+</div>
+{% endblock %}

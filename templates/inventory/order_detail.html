@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Order #{{ order.pk }}{% endblock %}
+
+{% block content %}
+<h1 class="h3">Order #{{ order.pk }}: {{ order.supplier.name }}</h1>
+<p>{{ order.get_status_display }}. Expected {{ order.expected_date|date:"Y-m-d" }}.</p>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  <div class="table-responsive">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Product</th><th>Ordered</th><th>Unit cost (Rs)</th>
+          {% if is_open %}<th>Received now</th><th>Expiry date</th>{% else %}<th>Received</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for item, row in rows %}
+          <tr>
+            <td>{{ item.product.name }}</td>
+            <td>{{ item.quantity_ordered }}</td>
+            <td>{{ item.unit_cost }}</td>
+            {% if is_open %}
+              <td>{{ row.quantity }}{{ row.quantity.errors }}</td>
+              <td>{{ row.expiry_date }}{{ row.expiry_date.errors }}</td>
+            {% else %}
+              <td>{{ item.quantity_received }}</td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_open %}
+    <button class="btn btn-dark" type="submit">Receive delivery</button>
+  {% endif %}
+</form>
+{% if is_open %}
+  <form method="post" action="{% url 'order_cancel' order.pk %}" class="mt-2">
+    {% csrf_token %}
+    <button class="btn btn-outline-danger btn-sm" type="submit">Cancel order</button>
+  </form>
+{% endif %}
+{% endblock %}

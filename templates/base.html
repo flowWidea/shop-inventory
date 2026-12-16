@@ -16,6 +16,8 @@
           <a class="btn btn-link link-light" href="{% url 'record_sale' %}">New sale</a>
           <a class="btn btn-link link-light" href="{% url 'sales_list' %}">Sales</a>
           <a class="btn btn-link link-light" href="{% url 'expiry_list' %}">Expiring</a>
+          <a class="btn btn-link link-light" href="{% url 'supplier_list' %}">Suppliers</a>
+          <a class="btn btn-link link-light" href="{% url 'order_list' %}">Orders</a>
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
             <button class="btn btn-outline-light btn-sm" type="submit">Log out</button>
