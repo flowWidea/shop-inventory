@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Business, Product, Supplier
+from .models import Business, Product, StockBatch, StockMovement, Supplier
 
 
 @admin.register(Business)
@@ -19,3 +19,26 @@ class ProductAdmin(admin.ModelAdmin):
     list_display = ("name", "business", "unit", "reorder_level")
     list_filter = ("business", "unit")
     search_fields = ("name",)
+
+
+class ReadOnlyAdmin(admin.ModelAdmin):
+    """Stock changes must go through services.py so the ledger stays correct."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(StockBatch)
+class StockBatchAdmin(ReadOnlyAdmin):
+    list_display = ("product", "quantity", "unit_cost", "expiry_date", "supplier")
+
+
+@admin.register(StockMovement)
+class StockMovementAdmin(ReadOnlyAdmin):
+    list_display = ("batch", "kind", "quantity", "created_at")

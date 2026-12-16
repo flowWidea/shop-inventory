@@ -11,14 +11,21 @@
     <div class="container">
       <a class="navbar-brand" href="{% url 'product_list' %}">SmartStock</a>
       {% if user.is_authenticated %}
-        <form method="post" action="{% url 'logout' %}">
-          {% csrf_token %}
-          <button class="btn btn-outline-light btn-sm" type="submit">Log out</button>
-        </form>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <a class="btn btn-link link-light" href="{% url 'receive_stock' %}">Receive stock</a>
+          <a class="btn btn-link link-light" href="{% url 'expiry_list' %}">Expiring</a>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="btn btn-outline-light btn-sm" type="submit">Log out</button>
+          </form>
+        </div>
       {% endif %}
     </div>
   </nav>
   <main class="container py-4">
+    {% for message in messages %}
+      <div class="alert alert-success">{{ message }}</div>
+    {% endfor %}
     {% block content %}{% endblock %}
   </main>
 </body>

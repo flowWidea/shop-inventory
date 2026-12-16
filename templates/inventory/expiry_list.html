@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Expiring stock{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-3">Expired or expiring within 30 days</h1>
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead>
+      <tr><th>Product</th><th>Quantity</th><th>Expiry date</th><th>Supplier</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for batch in batches %}
+        <tr>
+          <td>{{ batch.product.name }}</td>
+          <td>{{ batch.quantity }}</td>
+          <td>{{ batch.expiry_date|date:"Y-m-d" }}</td>
+          <td>{{ batch.supplier.name|default:"Not recorded" }}</td>
+          <td>
+            {% if batch.expiry_date < today %}
+              <span class="badge text-bg-danger">Expired</span>
+            {% else %}
+              <span class="badge text-bg-warning">Expiring soon</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="5">Nothing is expiring in the next 30 days.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

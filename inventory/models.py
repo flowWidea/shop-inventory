@@ -64,3 +64,45 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class StockBatch(models.Model):
+    product = models.ForeignKey(
+        Product, on_delete=models.PROTECT, related_name="batches"
+    )
+    supplier = models.ForeignKey(
+        Supplier, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    quantity = models.DecimalField(max_digits=10, decimal_places=2)
+    unit_cost = models.DecimalField(max_digits=10, decimal_places=2)
+    expiry_date = models.DateField(null=True, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name_plural = "stock batches"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity__gte=0), name="batch_quantity_not_negative"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.product} ({self.quantity})"
+
+
+class StockMovement(models.Model):
+    class Kind(models.TextChoices):
+        IN = "IN", "Received"
+        SALE = "SALE", "Sold"
+        ADJUST = "ADJUST", "Adjusted"
+        EXPIRED = "EXPIRED", "Expired"
+
+    batch = models.ForeignKey(
+        StockBatch, on_delete=models.PROTECT, related_name="movements"
+    )
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    quantity = models.DecimalField(max_digits=10, decimal_places=2)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.get_kind_display()} {self.quantity}"
