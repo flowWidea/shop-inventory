@@ -37,6 +37,12 @@ a.card{transition:.2s}a.card:hover{transform:translateY(-2px);border-color:var(-
   <nav class="nav flex-column gap-1">
     <a class="nav-link {% if page == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><i class="bi bi-grid"></i>Dashboard</a>
     <a class="nav-link {% if page == 'forecast' %}active{% endif %}" href="{% url 'forecast' %}"><i class="bi bi-stars"></i>Forecast and reorder</a>
+    <a class="nav-link {% if page == 'suggestions' %}active{% endif %}" href="{% url 'suggestions' %}"><i class="bi bi-lightbulb"></i>Order suggestions</a>
+    <a class="nav-link {% if page == 'alerts' %}active{% endif %}" href="{% url 'alerts' %}"><i class="bi bi-bell"></i>Alerts and insights</a>
+          {% if request.role == "Admin" %}
+            <a class="nav-link" href="{% url 'team' %}">Team</a>
+            <a class="nav-link" href="{% url 'audit_log' %}">Audit log</a>
+          {% endif %}
     <a class="nav-link {% if page == 'product_list' %}active{% endif %}" href="{% url 'product_list' %}"><i class="bi bi-box"></i>Inventory</a>
     <a class="nav-link {% if page == 'receive_stock' %}active{% endif %}" href="{% url 'receive_stock' %}"><i class="bi bi-download"></i>Receive stock</a>
     <a class="nav-link {% if page == 'record_sale' %}active{% endif %}" href="{% url 'record_sale' %}"><i class="bi bi-cart"></i>New sale</a>
@@ -58,12 +64,19 @@ a.card{transition:.2s}a.card:hover{transform:translateY(-2px);border-color:var(-
     <span class="fw-semibold me-auto">Welcome back, {{ user.username }}!</span>
     <form action="{% url 'product_list' %}" role="search"><input class="form-control" type="search" name="q" placeholder="Search products" aria-label="Search products"></form>
     <a class="btn btn-light border" href="{% url 'expiry_list' %}" aria-label="Expiry alerts"><i class="bi bi-bell"></i></a>
-    <span class="badge rounded-pill text-primary" style="background:var(--soft)">{% if user.is_staff %}Administrator{% else %}Shop owner{% endif %}</span>
+    <span class="badge rounded-pill text-primary" style="background:var(--soft)">{% if request.role == "Admin" %}Shop owner{% else %}{{ request.role }}{% endif %}</span>
   </header>
   {% endif %}
   {% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}success{% endif %}">{{ message }}</div>{% endfor %}
   {% block content %}{% endblock %}
 </main>
 </div>
+{% if request.role == "Staff" %}
+  <style>
+    a[href="/dashboard/"], a[href="/forecast/"], a[href="/suggestions/"], a[href="/alerts/"],
+    a[href^="/products/"], a[href^="/suppliers/"], a[href^="/orders/"],
+    a[href^="/stock/write-off/"] { display: none !important; }
+  </style>
+{% endif %}
 </body>
 </html>

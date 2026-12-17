@@ -1,10 +1,8 @@
 from django.contrib.auth.decorators import login_required
-from django.db.models import Q, Sum
 from django.shortcuts import redirect, render
-from django.utils import timezone
 
-from .forecasting import MIN_DAYS, Z, backtest, daily_demand, forecast, reorder_plan, weekly
-from .models import Product, PurchaseOrder, PurchaseOrderItem
+from .forecasting import MIN_DAYS, Z, backtest, daily_demand, forecast, weekly
+from .recommend import plan_for, stocked_products
 from .views import get_business
 
 
@@ -15,26 +13,10 @@ def forecast_page(request):
         return redirect("product_list")
     service = request.GET.get("service", "95")
     service = service if service in Z else "95"
-    sellable = Q(batches__expiry_date__isnull=True) | Q(
-        batches__expiry_date__gte=timezone.localdate()
-    )
-    products = list(
-        Product.objects.filter(business=business)
-        .annotate(stock=Sum("batches__quantity", filter=sellable))
-        .order_by("name")
-    )
+    products = list(stocked_products(business))
     rows = []
     for product in products:
-        lead = min(
-            product.supplier_prices.values_list("lead_time_days", flat=True), default=3
-        )
-        on_order = PurchaseOrderItem.objects.filter(
-            product=product, order__status=PurchaseOrder.Status.ORDERED
-        ).aggregate(n=Sum("quantity_ordered"))["n"]
-        plan = reorder_plan(
-            daily_demand(product), lead, float(product.stock or 0),
-            float(on_order or 0), service,
-        )
+        plan, _, lead = plan_for(product, service)
         price = product.sales.values_list("unit_price", flat=True).first() or 0
         risk = plan["shortfall"] * float(price) if plan else 0
         rows.append({"product": product, "lead": lead, "plan": plan, "risk": risk})

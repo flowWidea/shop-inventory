@@ -19,7 +19,9 @@ EXPIRY_WARNING_DAYS = 30
 
 
 def get_business(user):
-    return Business.objects.filter(owner=user).first()
+    """The shop a user owns, or the shop they are a team member of."""
+    business = Business.objects.filter(owner=user).first()
+    return business or Business.objects.filter(members__user=user).first()
 
 
 @login_required

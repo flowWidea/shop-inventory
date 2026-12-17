@@ -1,10 +1,14 @@
 from django.urls import path
-
+from .team_views import audit_log, team
 from .forecast_views import forecast_page
-
+from .recommend_views import suggestion_page
+from .insight_views import alerts_page
 from . import product_views, purchasing_views, sales_views, views, dashboard
 
 urlpatterns = [
+    path("team/", team, name="team"),
+    path("audit/", audit_log, name="audit_log"),
+    path("suggestions/", suggestion_page, name="suggestions"),
     path("forecast/", forecast_page, name="forecast"),
     path("", views.product_list, name="product_list"),
     path("products/new/", product_views.product_edit, name="product_add"),
@@ -30,4 +34,5 @@ urlpatterns = [
     ),
     path("stock/write-off/", views.write_off_view, name="write_off"),
     path("dashboard/", dashboard.dashboard, name="dashboard"),
+    path("alerts/", alerts_page, name="alerts"),
 ]

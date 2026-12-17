@@ -192,3 +192,30 @@ class PurchaseOrderItem(models.Model):
         max_digits=10, decimal_places=2, default=0
     )
     unit_cost = models.DecimalField(max_digits=10, decimal_places=2)
+    
+
+
+class Membership(models.Model):
+    """A team member of a shop. The shop owner is the Admin and has no row here."""
+
+    class Role(models.TextChoices):
+        MANAGER = "MANAGER", "Manager"
+        STAFF = "STAFF", "Staff"
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="membership"
+    )
+    business = models.ForeignKey(
+        Business, on_delete=models.CASCADE, related_name="members"
+    )
+    role = models.CharField(max_length=10, choices=Role.choices, default=Role.STAFF)
+
+
+class AuditEntry(models.Model):
+    business = models.ForeignKey(Business, on_delete=models.CASCADE)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    action = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]

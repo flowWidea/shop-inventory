@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Access denied · SmartStock{% endblock %}
+{% block content %}
+<h1 class="h3">Access denied</h1>
+<p>Your role does not allow this page. Ask the shop owner if you need access.</p>
+<a href="{% url 'product_list' %}">Back to inventory</a>
+{% endblock %}

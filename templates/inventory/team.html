@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Team · SmartStock{% endblock %}
+{% block content %}
+<h1 class="h3">Team</h1>
+<div class="table-responsive mb-4"><table class="table">
+  <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+  <tbody>{% for m in members %}<tr>
+    <td>{{ m.user.username }}</td><td>{{ m.get_role_display }}</td>
+    <td>{% if m.user.is_active %}Active{% else %}Disabled{% endif %}</td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="member" value="{{ m.pk }}">
+      <button class="btn btn-sm btn-outline-secondary">{% if m.user.is_active %}Disable{% else %}Enable{% endif %}</button></form></td>
+  </tr>{% empty %}<tr><td colspan="4">No team members yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+<div class="col-md-6">
+  <h2 class="h5">Add a team member</h2>
+  <form method="post" novalidate>{% csrf_token %}{{ form.as_p }}
+    <button class="btn btn-dark">Add member</button></form>
+</div>
+{% endblock %}

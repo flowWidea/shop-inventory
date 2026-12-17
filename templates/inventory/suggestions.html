@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Order suggestions · SmartStock{% endblock %}
+{% block content %}
+<h1 class="h3">Order suggestions</h1>
+<p class="text-muted">Supplier score out of 100: price 35, on-time delivery 30, quantity delivered 20, delivery time 15. Suppliers without history get half marks for delivery.</p>
+{% for group in groups %}
+  <div class="card card-body mb-3">
+    <h2 class="h5">{{ group.supplier.name }}</h2>
+    <div class="table-responsive mb-3"><table class="table">
+      <thead><tr><th>Product</th><th>Quantity</th><th>Cost (Rs)</th><th>Why</th><th>Alternatives</th></tr></thead>
+      <tbody>{% for line in group.lines %}<tr>
+        <td>{{ line.product.name }}</td>
+        <td>{{ line.plan.order }} {{ line.product.unit }}</td>
+        <td>{{ line.cost|floatformat:2 }}</td>
+        <td>Score {{ line.best.score }}. Rs {{ line.best.offer.price }}, {{ line.best.offer.lead_time_days }} days{% if line.best.record %}, {{ line.best.record.on_time }}% on time, {{ line.best.record.fill }}% delivered{% else %}, no history{% endif %}. About {{ line.plan.days_left }} days of stock left.{% if line.plan.days_left < line.best.offer.lead_time_days %} <span class="badge text-bg-danger">May run out before delivery</span>{% endif %}</td>
+        <td>{% for other in line.others %}{{ other.offer.supplier.name }} ({{ other.score }}){% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    <form method="post">{% csrf_token %}<input type="hidden" name="supplier" value="{{ group.supplier.pk }}">
+      <button class="btn btn-dark">Create order (Rs {{ group.total|floatformat:2 }})</button></form>
+  </div>
+{% empty %}<div class="card card-body">No orders are suggested right now.</div>{% endfor %}
+{% if unpriced %}<div class="alert alert-warning">Add a supplier price to get suggestions for: {% for p in unpriced %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</div>{% endif %}
+{% endblock %}
