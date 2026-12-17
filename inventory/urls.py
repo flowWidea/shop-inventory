@@ -4,8 +4,13 @@ from .forecast_views import forecast_page
 from .recommend_views import suggestion_page
 from .insight_views import alerts_page
 from . import product_views, purchasing_views, sales_views, views, dashboard
+from .report_views import import_page, order_pdf, report_page
 
 urlpatterns = [
+    path("reports/", report_page, name="reports"),
+    path("reports/<str:kind>/", report_page, name="report"),
+    path("import/", import_page, name="import_products"),
+    path("orders/<int:pk>/pdf/", order_pdf, name="order_pdf"),
     path("team/", team, name="team"),
     path("audit/", audit_log, name="audit_log"),
     path("suggestions/", suggestion_page, name="suggestions"),

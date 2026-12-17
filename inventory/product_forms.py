@@ -6,7 +6,8 @@ from .models import Product
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ["name", "unit", "reorder_level"]
+        fields = ["name", "sku", "category", "unit", "reorder_level"]
+        labels = {"sku": "SKU"}
 
     def __init__(self, *args, business, **kwargs):
         super().__init__(*args, **kwargs)
@@ -26,3 +27,12 @@ class ProductForm(forms.ModelForm):
         if same_name.exists():
             raise forms.ValidationError("You already have a product with this name.")
         return name
+
+    def clean_sku(self):
+        sku = self.cleaned_data["sku"].strip().upper()
+        same_sku = Product.objects.filter(
+            business=self.instance.business, sku__iexact=sku
+        ).exclude(pk=self.instance.pk)
+        if sku and same_sku.exists():
+            raise forms.ValidationError("Another product already uses this SKU.")
+        return sku

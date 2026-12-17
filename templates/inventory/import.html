@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Import products · SmartStock{% endblock %}
+{% block content %}
+<h1 class="h3">Import products</h1>
+<p>Upload a CSV file with the columns <code>name, sku, category, unit, reorder_level</code>. Only <code>name</code> is required. Units: pcs, kg, l, pkt.</p>
+<p class="text-muted">Products with a matching name are updated. If any line has an error, nothing is saved.</p>
+{% if errors %}<div class="alert alert-danger">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="col-md-6">{% csrf_token %}
+  <label class="form-label" for="file">CSV file</label>
+  <input class="form-control mb-3" type="file" id="file" name="file" accept=".csv" required>
+  <button class="btn btn-dark">Import</button>
+</form>
+{% endblock %}

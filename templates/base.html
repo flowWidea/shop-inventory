@@ -43,6 +43,7 @@ a.card{transition:.2s}a.card:hover{transform:translateY(-2px);border-color:var(-
             <a class="nav-link" href="{% url 'team' %}">Team</a>
             <a class="nav-link" href="{% url 'audit_log' %}">Audit log</a>
           {% endif %}
+              <a class="nav-link" href="{% url 'reports' %}">Reports</a>
     <a class="nav-link {% if page == 'product_list' %}active{% endif %}" href="{% url 'product_list' %}"><i class="bi bi-box"></i>Inventory</a>
     <a class="nav-link {% if page == 'receive_stock' %}active{% endif %}" href="{% url 'receive_stock' %}"><i class="bi bi-download"></i>Receive stock</a>
     <a class="nav-link {% if page == 'record_sale' %}active{% endif %}" href="{% url 'record_sale' %}"><i class="bi bi-cart"></i>New sale</a>
@@ -75,7 +76,7 @@ a.card{transition:.2s}a.card:hover{transform:translateY(-2px);border-color:var(-
   <style>
     a[href="/dashboard/"], a[href="/forecast/"], a[href="/suggestions/"], a[href="/alerts/"],
     a[href^="/products/"], a[href^="/suppliers/"], a[href^="/orders/"],
-    a[href^="/stock/write-off/"] { display: none !important; }
+    a[href^="/stock/write-off/"], a[href^="/reports/"], a[href^="/import/"] { { display: none !important; }
   </style>
 {% endif %}
 </body>

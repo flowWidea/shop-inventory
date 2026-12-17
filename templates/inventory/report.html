@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · SmartStock{% endblock %}
+{% block content %}
+<h1 class="h3">Reports</h1>
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a class="btn btn-light border" href="{% url 'report' 'valuation' %}">Stock valuation</a>
+  <a class="btn btn-light border" href="{% url 'report' 'movement' %}">Turnover and dead stock</a>
+  <a class="btn btn-light border" href="{% url 'report' 'suppliers' %}">Supplier performance</a>
+  <a class="btn btn-dark ms-auto" href="?export=csv">Download CSV</a>
+  <a class="btn btn-dark" href="?export=pdf">Download PDF</a>
+</div>
+<h2 class="h5">{{ title }}</h2>
+<div class="table-responsive"><table class="table">
+  <thead><tr>{% for h in headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for row in rows %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ headers|length }}">No data yet.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

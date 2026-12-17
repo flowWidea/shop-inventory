@@ -4,6 +4,7 @@
 
 {% block content %}
 <h1 class="h3">Order #{{ order.pk }}: {{ order.supplier.name }}</h1>
+<a class="btn btn-light border mb-3" href="{% url 'order_pdf' order.pk %}">Download PDF</a>
 <p>{{ order.get_status_display }}. Expected {{ order.expected_date|date:"Y-m-d" }}.</p>
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 <form method="post" novalidate>

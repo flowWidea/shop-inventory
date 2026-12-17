@@ -50,6 +50,8 @@ class Product(models.Model):
         Business, on_delete=models.CASCADE, related_name="products"
     )
     name = models.CharField(max_length=120)
+    sku = models.CharField(max_length=40, blank=True)
+    category = models.CharField(max_length=60, blank=True)
     unit = models.CharField(max_length=3, choices=Unit.choices, default=Unit.PIECE)
     reorder_level = models.DecimalField(
         max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
@@ -60,7 +62,12 @@ class Product(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["business", "name"], name="unique_product_per_business"
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["business", "sku"],
+                condition=~models.Q(sku=""),
+                name="unique_sku_per_business",
+            ),
         ]
 
     def __str__(self):
