@@ -11,7 +11,7 @@ from .views import get_business
 
 STAFF_PAGES = {"product_list", "receive_stock", "record_sale", "sales_list",
                "expiry_list", "login", "logout", "signup"}
-ADMIN_ONLY = {"team", "audit_log"}
+ADMIN_ONLY = {"team", "audit_log", "business_settings"}
 actor = ContextVar("actor", default=None)
 
 DESCRIBE = {

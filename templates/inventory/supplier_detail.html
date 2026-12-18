@@ -4,6 +4,13 @@
 
 {% block content %}
 <h1 class="h3 mb-3">{{ supplier.name }}</h1>
+<dl class="row small">
+  <dt class="col-sm-3">Phone</dt><dd class="col-sm-9">{{ supplier.phone|default:"Not recorded" }}</dd>
+  <dt class="col-sm-3">Address</dt><dd class="col-sm-9">{{ supplier.address|default:"Not recorded" }}</dd>
+  <dt class="col-sm-3">PAN or VAT</dt><dd class="col-sm-9">{{ supplier.pan_vat|default:"Not recorded" }}</dd>
+  <dt class="col-sm-3">Minimum order</dt><dd class="col-sm-9">{{ supplier.min_order_qty|floatformat:"-2" }}</dd>
+  <dt class="col-sm-3">Payment terms</dt><dd class="col-sm-9">{{ supplier.payment_terms|default:"Not recorded" }}</dd>
+</dl>
 <table class="table table-striped">
   <thead>
     <tr><th>Product</th><th>Price (Rs)</th><th>Delivery (days)</th></tr>

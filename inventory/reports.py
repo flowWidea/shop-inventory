@@ -2,13 +2,15 @@
 from datetime import timedelta
 from decimal import Decimal
 
-from django.db.models import Sum
+from django.conf import settings
 from django.utils import timezone
 from fpdf import FPDF
 
-from .models import SalesRecord, StockBatch, Supplier
+from .models import StockMovement, Supplier
 from .recommend import stocked_products
 from .reliability import supplier_score
+
+FONT = settings.BASE_DIR / "assets" / "NotoSansDevanagari.ttf"
 
 
 def valuation(business):
@@ -27,22 +29,41 @@ def valuation(business):
     return "Stock valuation", ["SKU", "Product", "Category", "Stock", "Value (Rs)"], rows
 
 
-def movement(business):
-    """Sold in 30 days compared with stock held now."""
-    since = timezone.now() - timedelta(days=30)
-    sold = dict(
-        SalesRecord.objects.filter(product__business=business, sold_at__gte=since)
-        .values_list("product_id").annotate(n=Sum("quantity")).order_by()
-    )
-    rows = []
+def movement(business, days=30):
+    """Inventory turnover = cost of goods sold / average inventory at cost."""
+    since = timezone.now() - timedelta(days=days)
+    rows, total_cogs, total_average = [], Decimal("0"), Decimal("0")
     for product in stocked_products(business):
-        stock, units = product.stock or Decimal("0"), sold.get(product.pk, Decimal("0"))
-        turnover = f"{units / stock:.2f}" if stock else "-"
-        status = "Dead stock" if stock and not units else "Selling" if units else "No stock"
-        rows.append([product.sku, product.name, f"{units:.2f}", f"{stock:.2f}",
-                     turnover, status])
-    return ("Turnover and dead stock (30 days)",
-            ["SKU", "Product", "Sold", "Stock", "Sold / stock", "Status"], rows)
+        closing = sum((b.quantity * b.unit_cost for b in product.batches.all()), Decimal("0"))
+        moves = StockMovement.objects.filter(batch__product=product)
+        net, cogs = Decimal("0"), Decimal("0")
+        for move in moves.filter(created_at__gte=since).select_related("batch"):
+            value = move.quantity * move.batch.unit_cost
+            net += value
+            if move.kind == StockMovement.Kind.SALE:
+                cogs -= value
+        average = (closing - net + closing) / 2  # (opening + closing) / 2
+        total_cogs += cogs
+        total_average += average
+        if not moves.filter(created_at__lt=since).exists():
+            status = f"Under {days} days of history"
+        elif cogs:
+            status = "Selling"
+        else:
+            status = "Dead stock" if closing else "No stock"
+        rows.append([product.sku, product.name, *turnover(cogs, average, days), status])
+    rows.append(["", "Total", *turnover(total_cogs, total_average, days), ""])
+    return (f"Inventory turnover (last {days} days)",
+            ["SKU", "Product", "COGS (Rs)", "Avg inventory (Rs)", "Turnover",
+             "Annualised", "Days of inventory", "Status"], rows)
+
+
+def turnover(cogs, average, days):
+    ratio = cogs / average if average else None
+    return [f"{cogs:.2f}", f"{average:.2f}",
+            f"{ratio:.2f}" if ratio is not None else "-",
+            f"{ratio * 365 / days:.2f}" if ratio is not None else "-",
+            f"{days / ratio:.0f}" if ratio else "-"]
 
 
 def suppliers(business):
@@ -59,21 +80,19 @@ def suppliers(business):
 REPORTS = {"valuation": valuation, "movement": movement, "suppliers": suppliers}
 
 
-def latin(value):
-    """The built-in PDF font cannot draw Devanagari, so such letters become '?'."""
-    return str(value).encode("latin-1", "replace").decode("latin-1")
-
-
 def make_pdf(title, subtitle, headers, rows):
     pdf = FPDF(orientation="L")
+    for style in ("", "B"):
+        pdf.add_font("Noto", style, FONT)
+    pdf.set_text_shaping(True)  # joins Devanagari letters correctly
     pdf.add_page()
-    pdf.set_font("Helvetica", "B", 16)
-    pdf.cell(0, 10, latin(title), new_x="LMARGIN", new_y="NEXT")
-    pdf.set_font("Helvetica", size=10)
-    pdf.cell(0, 8, latin(subtitle), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Noto", "B", 16)
+    pdf.cell(0, 10, title, new_x="LMARGIN", new_y="NEXT")
+    pdf.set_font("Noto", size=9)
+    pdf.cell(0, 8, subtitle, new_x="LMARGIN", new_y="NEXT")
     with pdf.table() as table:
         for line in [headers, *rows]:
             row = table.row()
             for value in line:
-                row.cell(latin(value))
+                row.cell(str(value))
     return bytes(pdf.output())

@@ -39,7 +39,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 const data = JSON.parse(document.getElementById("chart-data").textContent);
-const blue = "#2563EB", teal = "#14B8A6";
+const blue = "#0A5248", teal = "#9E6B47";
 function draw(id, type, sets, legend) {
   new Chart(document.getElementById(id), {type, data: {labels: data[id].labels, datasets: sets},
     options: {plugins: {legend: {display: legend}}}});

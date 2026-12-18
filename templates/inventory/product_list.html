@@ -1,58 +1,109 @@
 {% extends "base.html" %}
-
+{% block banner %}<div class="banner"><div class="wrap"><h1>Inventory</h1><div style="color:#0A5248">{{ business.name }}</div></div></div>{% endblock %}
 {% block content %}
 {% if not business %}
   <p>No shop is linked to this account yet. Add one in the <a href="{% url 'admin:index' %}">admin panel</a>.</p>
 {% else %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">{{ business.name }}: products</h1>
-    <div class="d-flex gap-2">
-      <a class="btn btn-light border" href="{% url 'import_products' %}">Import CSV</a>
-      <a class="btn btn-dark" href="{% url 'product_add' %}">Add product</a>
+<style>
+.tile{aspect-ratio:1;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:3rem;color:#fff;background:linear-gradient(140deg,#0A5248,#7d9a8f)}
+.cats a{color:#1A1A1A;text-decoration:none;font-weight:700;font-size:.85rem}
+.filter{border-bottom:1px solid #E5E5E5;padding:10px 0;font-size:.85rem;color:#666}
+.filter summary{font-weight:700;text-transform:uppercase;color:#1A1A1A;display:flex;justify-content:space-between;list-style:none}
+details.filter[open] summary i{transform:rotate(180deg)}
+.item{display:grid;grid-template-columns:72px 1fr 170px;gap:16px;padding:16px 0;border-bottom:1px solid #E5E5E5}
+.item[hidden]{display:none}
+.thumb{height:72px;background:#f4f4f4;display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:#0A5248}
+.round{width:26px;height:26px;border-radius:50%;border:0;background:#0A5248;color:#fff;line-height:1}
+#items.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:20px}
+#items.grid .item{grid-template-columns:1fr;align-content:start}
+@media(max-width:575px){.item{grid-template-columns:56px 1fr}.item>:last-child{grid-column:2}}
+</style>
+<div class="row row-cols-2 row-cols-md-4 g-4 text-center cats mb-4">
+  <div class="col"><a href="{% url 'receive_stock' %}"><div class="tile"><i class="bi bi-box-arrow-in-down"></i></div><div class="mt-2">Receive stock</div></a></div>
+  <div class="col"><a href="{% url 'record_sale' %}"><div class="tile"><i class="bi bi-cash-coin"></i></div><div class="mt-2">New sale</div></a></div>
+  <div class="col"><a href="{% url 'sales_list' %}"><div class="tile"><i class="bi bi-graph-up"></i></div><div class="mt-2">Sales</div></a></div>
+  <div class="col"><a href="{% url 'expiry_list' %}"><div class="tile"><i class="bi bi-clock-history"></i></div><div class="mt-2">Expiring stock</div></a></div>
+</div>
+<div class="row g-4">
+  <aside class="col-md-3" aria-label="Filters">
+    <details class="filter" open><summary>Category <i class="bi bi-chevron-down"></i></summary><div data-group="category"></div></details>
+    <details class="filter" open><summary>Stock status <i class="bi bi-chevron-down"></i></summary><div data-group="status"></div></details>
+    <details class="filter" open><summary>Unit <i class="bi bi-chevron-down"></i></summary><div data-group="unit"></div></details>
+  </aside>
+  <section class="col-md-9">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 small">
+      <span><span id="count"></span> product(s) found</span>
+      <span>View: <button class="btn btn-sm" id="list" aria-label="List view"><i class="bi bi-list-ul"></i></button><button class="btn btn-sm" id="grid" aria-label="Grid view"><i class="bi bi-grid-3x3-gap-fill"></i></button></span>
+      <label>Sort by: <select id="sort" class="form-select form-select-sm d-inline-block w-auto"><option value="name">Name</option><option value="sku">Item No.</option><option value="stock">Stock</option></select></label>
     </div>
-  </div>
-  <div class="row g-2 mb-3">
-    <div class="col-sm-6 col-lg-4"><input id="q" class="form-control" type="search" placeholder="Filter by name, SKU or category" value="{{ request.GET.q }}"></div>
-    <div class="col-sm-4 col-lg-3"><select id="status" class="form-select"><option value="">All statuses</option><option>In stock</option><option>Low stock</option><option>Out of stock</option></select></div>
-  </div>
-  <div class="table-responsive">
-    <table class="table table-striped">
-      <thead>
-        <tr><th>Product</th><th>SKU</th><th>Category</th><th>Unit</th><th>In stock</th><th>Reorder level</th><th>Status</th><th></th></tr>
-      </thead>
-      <tbody>
-        {% for product in products %}
-          <tr>
-            <td>{{ product.name }}</td>
-            <td>{{ product.sku|default:"-" }}</td>
-            <td>{{ product.category|default:"-" }}</td>
-            <td>{{ product.get_unit_display }}</td>
-            <td>{{ product.stock|floatformat:2 }}</td>
-            <td>{{ product.reorder_level }}</td>
-            <td>
-              {% if product.stock <= 0 %}<span class="badge text-bg-danger">Out of stock</span>
-              {% elif product.stock <= product.reorder_level %}<span class="badge text-bg-warning">Low stock</span>
-              {% else %}<span class="badge text-bg-success">In stock</span>{% endif %}
-            </td>
-            <td><a href="{% url 'product_edit' product.pk %}">Edit</a></td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="8">No products yet. Click Add product to create one.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-{% endif %}
+    {% if request.role != "Staff" %}<div class="d-flex justify-content-end gap-2 mt-2"><a class="btn btn-outline-secondary btn-sm" href="{% url 'import_products' %}">Import CSV</a><a class="btn btn-dark btn-sm" href="{% url 'product_add' %}">Add product</a></div>{% endif %}
+    <div id="compare" class="alert alert-light border mt-2" hidden aria-live="polite"></div>
+    <div id="items">
+    {% for product in products %}{% with last=product.sales.first %}
+      <article class="item" data-name="{{ product.name|lower }}" data-sku="{{ product.sku|lower }}" data-stock="{{ product.stock }}" data-category="{{ product.category|default:'Uncategorised' }}" data-unit="{{ product.get_unit_display }}" data-status="{% if product.stock <= 0 %}Out of stock{% elif product.stock <= product.reorder_level %}Low stock{% else %}In stock{% endif %}">
+        <div class="thumb"><i class="bi bi-box-seam"></i></div>
+        <div>
+          <strong>{{ product.name }}</strong>
+          <div class="small" style="color:#666">Item No. {{ product.sku|default:product.pk }} | <span style="color:#0A5248;font-weight:700">{{ product.stock|floatformat:"-2" }} {{ product.unit }} in stock</span></div>
+          <div class="small" style="color:#666">{{ product.category|default:"Uncategorised" }} | Reorder level {{ product.reorder_level|floatformat:"-2" }}{% if product.margin_percent is not None %} | Margin {{ product.margin_percent }}%{% endif %}{% if product.stock <= product.reorder_level %} | Low{% endif %}</div>
+          <label class="small mt-1"><input type="checkbox" class="pick" value="{{ product.name }}: {{ product.stock|floatformat:'-2' }} {{ product.unit }}{% if last %}, Rs {{ last.unit_price }}{% endif %}"> Compare product</label>
+        </div>
+        <div class="text-end">
+          {% if last %}<div class="fw-bold mb-2">Rs {{ last.unit_price }}</div>{% endif %}
+          {% if last and product.stock >= 1 %}
+            <form method="post" action="{% url 'record_sale' %}" onsubmit="return confirm('Record this sale?')">{% csrf_token %}
+              <input type="hidden" name="product" value="{{ product.pk }}"><input type="hidden" name="unit_price" value="{{ last.unit_price }}">
+              <button type="button" class="round" data-step="-1" aria-label="Decrease">&minus;</button>
+              <input name="quantity" type="number" min="1" value="1" aria-label="Quantity" style="width:54px" class="border text-center">
+              <button type="button" class="round" data-step="1" aria-label="Increase">+</button>
+              <button class="btn btn-dark btn-sm mt-2">Record sale</button>
+            </form>
+          {% else %}<a class="btn btn-dark btn-sm" href="{% url 'receive_stock' %}">Receive stock</a>{% endif %}
+          {% if request.role != "Staff" %}<a class="d-block small mt-1" href="{% url 'product_edit' product.pk %}">Edit</a>{% endif %}
+        </div>
+      </article>
+    {% endwith %}{% empty %}<p class="py-3">No products yet.</p>{% endfor %}
+    </div>
+  </section>
+</div>
 <script>
-  const q = document.getElementById("q"), st = document.getElementById("status");
-  function filterRows() {
-    document.querySelectorAll("tbody tr").forEach(row => {
-      const badge = row.querySelector(".badge");
-      if (!badge) return;
-      row.hidden = ![0, 1, 2].map(i => row.cells[i].textContent).join(" ").toLowerCase().includes(q.value.trim().toLowerCase())
-        || (st.value && badge.textContent.trim() !== st.value);
+const items = [...document.querySelectorAll(".item")], box = document.getElementById("items");
+const q = (new URLSearchParams(location.search).get("q") || "").toLowerCase();
+document.querySelectorAll("[data-group]").forEach(group => {
+  const key = group.dataset.group, totals = {};
+  items.forEach(i => totals[i.dataset[key]] = (totals[i.dataset[key]] || 0) + 1);
+  Object.entries(totals).forEach(([value, n]) => {
+    const label = document.createElement("label"), input = document.createElement("input");
+    label.className = "d-block mt-1"; input.type = "checkbox"; input.value = value; input.onchange = apply;
+    label.append(input, ` ${value} (${n})`); group.append(label);
+  });
+});
+function apply() {
+  let shown = 0;
+  items.forEach(item => {
+    let ok = (item.dataset.name + " " + item.dataset.sku + " " + item.dataset.category.toLowerCase()).includes(q);
+    document.querySelectorAll("[data-group]").forEach(g => {
+      const on = [...g.querySelectorAll(":checked")].map(c => c.value);
+      if (on.length && !on.includes(item.dataset[g.dataset.group])) ok = false;
     });
-  }
-  if (q) { q.oninput = st.onchange = filterRows; filterRows(); }
+    item.hidden = !ok; shown += ok;
+  });
+  document.getElementById("count").textContent = shown;
+}
+document.getElementById("sort").onchange = e => {
+  const key = e.target.value;
+  items.sort((a, b) => key === "stock" ? a.dataset.stock - b.dataset.stock : a.dataset[key].localeCompare(b.dataset[key])).forEach(i => box.append(i));
+};
+document.getElementById("grid").onclick = () => box.classList.add("grid");
+document.getElementById("list").onclick = () => box.classList.remove("grid");
+document.querySelectorAll("[data-step]").forEach(b => b.onclick = () => {
+  const input = b.form.quantity; input.value = Math.max(1, Number(input.value) + Number(b.dataset.step));
+});
+document.querySelectorAll(".pick").forEach(p => p.onchange = () => {
+  const chosen = [...document.querySelectorAll(".pick:checked")].map(c => c.value), out = document.getElementById("compare");
+  out.hidden = !chosen.length; out.replaceChildren(...chosen.map(text => Object.assign(document.createElement("div"), {textContent: text})));
+});
+apply();
 </script>
+{% endif %}
 {% endblock %}

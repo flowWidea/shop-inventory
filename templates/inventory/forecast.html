@@ -31,7 +31,7 @@
 const d = JSON.parse(document.getElementById("chart-data").textContent);
 const line = (label, data, color, dash) => ({label, data, borderColor: color, borderDash: dash});
 new Chart(document.getElementById("chart"), {type: "line", data: {labels: d.labels, datasets: [
-  line("Actual", d.actual, "#2563EB"), line("Forecast", d.value, "#14B8A6"),
+  line("Actual", d.actual, "#0A5248"), line("Forecast", d.value, "#9E6B47"),
   line("Low", d.low, "#94a3b8", [4, 4]), line("High", d.high, "#94a3b8", [4, 4])]}});
 </script>{% endif %}
 {% endblock %}

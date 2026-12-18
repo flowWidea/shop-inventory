@@ -18,6 +18,10 @@ class ReceiveStockForm(forms.Form):
     expiry_date = forms.DateField(
         required=False, widget=forms.DateInput(attrs={"type": "date"})
     )
+    batch_number = forms.CharField(max_length=40, required=False)
+    manufactured_on = forms.DateField(
+        required=False, widget=forms.DateInput(attrs={"type": "date"})
+    )
 
     def __init__(self, *args, business, **kwargs):
         super().__init__(*args, **kwargs)
@@ -26,7 +30,18 @@ class ReceiveStockForm(forms.Form):
         for field in self.fields.values():
             is_select = isinstance(field.widget, forms.Select)
             field.widget.attrs["class"] = "form-select" if is_select else "form-control"
-
+    
+    
+    def clean(self):
+        data = super().clean()
+        made, expiry = data.get("manufactured_on"), data.get("expiry_date")
+        if made and made > timezone.localdate():
+            self.add_error("manufactured_on", "The manufacture date is in the future.")
+        elif made and expiry and made > expiry:
+            self.add_error("manufactured_on", "It must be before the expiry date.")
+        return data
+    
+    
     def clean_expiry_date(self):
         expiry = self.cleaned_data["expiry_date"]
         if expiry and expiry < timezone.localdate():

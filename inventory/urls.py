@@ -5,8 +5,12 @@ from .recommend_views import suggestion_page
 from .insight_views import alerts_page
 from . import product_views, purchasing_views, sales_views, views, dashboard
 from .report_views import import_page, order_pdf, report_page
+from .assistant_views import assistant_page
+from .settings_views import settings_page
 
 urlpatterns = [
+    path("settings/", settings_page, name="business_settings"),
+    path("assistant/", assistant_page, name="assistant"),
     path("reports/", report_page, name="reports"),
     path("reports/<str:kind>/", report_page, name="report"),
     path("import/", import_page, name="import_products"),

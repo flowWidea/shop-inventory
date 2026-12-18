@@ -1,9 +1,10 @@
 from django.conf import settings
-from django.core.validators import MinValueValidator, RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 
 phone_validator = RegexValidator(r"^\d{10}$", "Enter a 10-digit phone number.")
+pan_validator = RegexValidator(r"^\d{9}$", "Enter a 9-digit PAN or VAT number.")
 
 
 class Business(models.Model):
@@ -26,6 +27,12 @@ class Supplier(models.Model):
     )
     name = models.CharField(max_length=120)
     phone = models.CharField(max_length=10, blank=True, validators=[phone_validator])
+    address = models.CharField(max_length=200, blank=True)
+    pan_vat = models.CharField(max_length=9, blank=True, validators=[pan_validator])
+    min_order_qty = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
+    )
+    payment_terms = models.CharField(max_length=60, blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -52,7 +59,20 @@ class Product(models.Model):
     name = models.CharField(max_length=120)
     sku = models.CharField(max_length=40, blank=True)
     category = models.CharField(max_length=60, blank=True)
+    purchase_price = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
+    )
+    selling_price = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
+    )
     unit = models.CharField(max_length=3, choices=Unit.choices, default=Unit.PIECE)
+    
+    @property
+    def margin_percent(self):
+        """Profit as a share of the selling price, or None if no price is set."""
+        if not self.selling_price:
+            return None
+        return round((self.selling_price - self.purchase_price) / self.selling_price * 100, 1)
     reorder_level = models.DecimalField(
         max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
     )
@@ -84,6 +104,8 @@ class StockBatch(models.Model):
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
     unit_cost = models.DecimalField(max_digits=10, decimal_places=2)
     expiry_date = models.DateField(null=True, blank=True)
+    batch_number = models.CharField(max_length=40, blank=True)
+    manufactured_on = models.DateField(null=True, blank=True)
     received_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -226,3 +248,25 @@ class AuditEntry(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
+        
+
+
+class BusinessSettings(models.Model):
+    """Per-shop settings. The VAT rate starts at 0 and must be set by the owner."""
+
+    business = models.OneToOneField(
+        Business, on_delete=models.CASCADE, related_name="settings"
+    )
+    pan_vat_number = models.CharField(max_length=9, blank=True, validators=[pan_validator])
+    address = models.CharField(max_length=200, blank=True)
+    currency_symbol = models.CharField(max_length=8, default="Rs")
+    vat_rate = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+    expiry_far_days = models.PositiveSmallIntegerField(default=60)
+    expiry_mid_days = models.PositiveSmallIntegerField(default=30)
+    expiry_near_days = models.PositiveSmallIntegerField(default=7)
+
+    class Meta:
+        verbose_name_plural = "business settings"

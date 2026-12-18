@@ -11,11 +11,11 @@ from django.utils import timezone
 from .forms import ReceiveStockForm
 from .models import Business, Product, StockBatch
 from .services import receive_stock
-
+from .business_settings import get_settings
 from .forms import ReceiveStockForm, WriteOffForm
 from .services import receive_stock, write_off
 
-EXPIRY_WARNING_DAYS = 30
+
 
 
 def get_business(user):
@@ -72,16 +72,27 @@ def expiry_list(request):
     if not business:
         return redirect("product_list")
 
+    settings = get_settings(business)
     today = timezone.localdate()
-    batches = (
+    batches = list(
         StockBatch.objects.filter(
             product__business=business,
             quantity__gt=0,
-            expiry_date__lte=today + timedelta(days=EXPIRY_WARNING_DAYS),
+            expiry_date__lte=today + timedelta(days=settings.expiry_far_days),
         )
         .select_related("product", "supplier")
         .order_by("expiry_date")
     )
+    for batch in batches:
+        days = (batch.expiry_date - today).days
+        if days < 0:
+            batch.tier, batch.badge = "Expired", "danger"
+        elif days <= settings.expiry_near_days:
+            batch.tier, batch.badge = f"{settings.expiry_near_days} days or less", "danger"
+        elif days <= settings.expiry_mid_days:
+            batch.tier, batch.badge = f"{settings.expiry_mid_days} days or less", "warning"
+        else:
+            batch.tier, batch.badge = f"{settings.expiry_far_days} days or less", "secondary"
     return render(
         request, "inventory/expiry_list.html", {"batches": batches, "today": today}
     )

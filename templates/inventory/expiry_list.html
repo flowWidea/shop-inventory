@@ -3,30 +3,25 @@
 {% block title %}Expiring stock{% endblock %}
 
 {% block content %}
-<h1 class="h3 mb-3">Expired or expiring within 30 days</h1>
+<h1 class="h3 mb-3">Expired and expiring stock</h1>
 <div class="table-responsive">
   <table class="table table-striped">
     <thead>
-      <tr><th>Product</th><th>Quantity</th><th>Expiry date</th><th>Supplier</th><th>Status</th><th></th></tr>
+      <tr><th>Product</th><th>Batch</th><th>Quantity</th><th>Expiry date</th><th>Supplier</th><th>Warning</th><th></th></tr>
     </thead>
     <tbody>
       {% for batch in batches %}
         <tr>
           <td>{{ batch.product.name }}</td>
+          <td>{{ batch.batch_number|default:"-" }}</td>
           <td>{{ batch.quantity }}</td>
           <td>{{ batch.expiry_date|date:"Y-m-d" }}</td>
           <td>{{ batch.supplier.name|default:"Not recorded" }}</td>
-          <td>
-            {% if batch.expiry_date < today %}
-              <span class="badge text-bg-danger">Expired</span>
-            {% else %}
-              <span class="badge text-bg-warning">Expiring soon</span>
-            {% endif %}
-          </td>
+          <td><span class="badge text-bg-{{ batch.badge }}">{{ batch.tier }}</span></td>
           <td><a href="{% url 'write_off' %}?batch={{ batch.pk }}">Write off</a></td>
         </tr>
       {% empty %}
-        <tr><td colspan="6">Nothing is expiring in the next 30 days.</td></tr>
+        <tr><td colspan="7">Nothing is expiring within your warning period.</td></tr>
       {% endfor %}
     </tbody>
   </table>

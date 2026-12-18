@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Assistant · SmartStock{% endblock %}
+{% block content %}
+<h1 class="h3">Assistant</h1>
+<p class="text-muted">Ask about your stock, orders, suppliers or sales. With an API key, your question and shop figures are sent to Google.</p>
+<form method="post" class="mb-3">{% csrf_token %}
+  <label class="form-label" for="question">Your question</label>
+  <div class="input-group">
+    <input class="form-control" id="question" name="question" maxlength="300" required value="{{ question }}" placeholder="Which products will run out next month?">
+    <button class="btn btn-dark">Ask</button>
+  </div>
+</form>
+{% if reply %}
+  <div class="card card-body" role="status">
+    <div>{{ reply|linebreaksbr }}</div>
+    <p class="small text-muted mt-3 mb-0">{{ source }}. Check important figures before acting.</p>
+  </div>
+{% endif %}
+{% endblock %}

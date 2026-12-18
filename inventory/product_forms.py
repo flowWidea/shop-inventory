@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django import forms
 
 from .models import Product
@@ -6,18 +8,23 @@ from .models import Product
 class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
-        fields = ["name", "sku", "category", "unit", "reorder_level"]
+        fields = ["name", "sku", "category", "unit", "reorder_level",
+                  "purchase_price", "selling_price"]
         labels = {"sku": "SKU"}
 
     def __init__(self, *args, business, **kwargs):
         super().__init__(*args, **kwargs)
         self.instance.business = business
-        for field in self.fields.values():
-            is_select = isinstance(field.widget, forms.Select)
-            field.widget.attrs["class"] = "form-select" if is_select else "form-control"
-        # Changing kg to pieces would corrupt the meaning of existing stock.
-        if self.instance.pk and self.instance.batches.exists():
-            self.fields["unit"].disabled = True
+        for name in ("purchase_price", "selling_price"):
+            self.fields[name].required = False
+            
+            
+    def clean_purchase_price(self):
+        return self.cleaned_data["purchase_price"] or Decimal("0")
+
+    def clean_selling_price(self):
+        return self.cleaned_data["selling_price"] or Decimal("0")
+    
 
     def clean_name(self):
         name = self.cleaned_data["name"]

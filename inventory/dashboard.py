@@ -9,7 +9,8 @@ from django.utils import timezone
 
 from .models import Product, SalesRecord, StockBatch, StockMovement, Supplier
 from .reliability import supplier_score
-from .views import EXPIRY_WARNING_DAYS, get_business
+from .business_settings import get_settings
+from .views import get_business
 
 MONEY = DecimalField(max_digits=14, decimal_places=2)
 
@@ -51,7 +52,8 @@ def dashboard(request):
     expiring = StockBatch.objects.filter(
         product__business=business,
         quantity__gt=0,
-        expiry_date__range=(today, today + timedelta(days=EXPIRY_WARNING_DAYS)),
+        expiry_date__range=(today, today + timedelta(days=get_settings(business).expiry_mid_days),
+        ),
     ).count()
 
     loss = StockMovement.objects.filter(
