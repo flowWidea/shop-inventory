@@ -7,7 +7,9 @@ from .models import Business, Membership
 
 class AboutTests(TestCase):
     def test_about_page_for_visitors_owners_and_staff(self):
-        self.assertContains(self.client.get(reverse("about")), "Sustainable Development Goal 8")
+        page = self.client.get(reverse("about"))
+        self.assertContains(page, "Sustainable Development Goal 8")
+        self.assertContains(page, "Celery and Redis are not used")
         owner = User.objects.create_user("owner")
         shop = Business.objects.create(owner=owner, name="Shop")
         staff = User.objects.create_user("sam")
