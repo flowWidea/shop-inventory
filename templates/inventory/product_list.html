@@ -37,13 +37,13 @@
         </div>
         <div class="text-end">
           {% if last %}<div class="fw-bold mb-2">Rs {{ last.unit_price }}</div>{% endif %}
-          {% if last and product.stock >= 1 %}
-            <form method="post" action="{% url 'record_sale' %}" onsubmit="return confirm('Record this sale?')">{% csrf_token %}
-              <input type="hidden" name="product" value="{{ product.pk }}"><input type="hidden" name="unit_price" value="{{ last.unit_price }}">
+          {% if product.stock >= 1 %}
+            <form method="get" action="{% url 'sale_new' %}">
+              <input type="hidden" name="product" value="{{ product.pk }}">
               <button type="button" class="round" data-step="-1" aria-label="Decrease">&minus;</button>
               <input name="quantity" type="number" min="1" value="1" aria-label="Quantity" style="width:54px" class="border text-center">
               <button type="button" class="round" data-step="1" aria-label="Increase">+</button>
-              <button class="btn btn-dark btn-sm mt-2">Record sale</button>
+              <button class="btn btn-dark btn-sm mt-2">Sell</button>
             </form>
           {% else %}<a class="btn btn-dark btn-sm" href="{% url 'receive_stock' %}">Receive stock</a>{% endif %}
           {% if request.role != "Staff" %}<a class="d-block small mt-1" href="{% url 'product_edit' product.pk %}">Edit</a>{% endif %}

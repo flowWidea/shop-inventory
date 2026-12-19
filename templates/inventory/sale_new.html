@@ -3,38 +3,117 @@
 {% block content %}
 <h1 class="h3">New sale</h1>
 {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
-<form method="post" novalidate>{% csrf_token %}
+<form method="post" action="{% url 'sale_new' %}" novalidate>{% csrf_token %}
   {{ formset.management_form }}
-  <div class="row g-2 mb-1 small text-muted"><div class="col-md-5">Product</div><div class="col-md-3">Quantity</div><div class="col-md-3">Price (leave blank for the saved price)</div></div>
-  {% for row in formset %}
-    <div class="row g-2 mb-2 line">
-      <div class="col-md-5">{{ row.product }}{{ row.product.errors }}</div>
-      <div class="col-md-3">{{ row.quantity }}{{ row.quantity.errors }}</div>
-      <div class="col-md-3">{{ row.unit_price }}{{ row.unit_price.errors }}</div>
+  {{ formset.non_form_errors }}
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="row g-2 mb-1 small text-muted d-none d-md-flex">
+        <div class="col-md-5">Product</div><div class="col-md-2">Quantity</div><div class="col-md-2">Price (Rs)</div><div class="col-md-3 text-end">Amount</div>
+      </div>
+      {% for row in formset %}
+        <div class="row g-2 mb-2 line align-items-start">
+          <div class="col-md-5">{{ row.product }}{{ row.product.errors }}<div class="small mt-1 stock-hint"></div></div>
+          <div class="col-md-2">{{ row.quantity }}{{ row.quantity.errors }}</div>
+          <div class="col-md-2">{{ row.unit_price }}{{ row.unit_price.errors }}</div>
+          <div class="col-md-3 text-md-end fw-semibold pt-md-2 line-total">&nbsp;</div>
+        </div>
+      {% endfor %}
+      <div class="small text-muted mt-2">Leave the price blank to use the saved price.</div>
     </div>
-  {% endfor %}
-  <div class="row g-3 mt-2">
-    <div class="col-md-3"><label class="form-label" for="{{ header.discount.id_for_label }}">Discount (amount)</label>{{ header.discount }}{{ header.discount.errors }}</div>
-    <div class="col-md-3"><label class="form-label" for="{{ header.payment_method.id_for_label }}">Payment method</label>{{ header.payment_method }}</div>
-    <div class="col-md-6"><div class="small text-muted">Estimate before VAT ({{ vat_rate }}%)</div><div class="fs-5" id="estimate" aria-live="polite">0.00</div></div>
+
+    <div class="col-lg-4">
+      <div class="card card-body sale-summary">
+        <div class="sale-row"><span>Subtotal</span><span id="sum-subtotal">Rs 0.00</span></div>
+
+        <label class="form-label mt-3 mb-1" for="{{ header.discount.id_for_label }}">Discount</label>
+        <div class="d-flex gap-2 align-items-center">
+          <div class="flex-grow-1">{{ header.discount }}</div>
+          <div class="seg seg-sm">{% for radio in header.discount_type %}<label for="{{ radio.id_for_label }}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+        </div>
+        {{ header.discount.errors }}
+        <div class="sale-row mt-2"><span>Discount applied</span><span id="sum-discount">- Rs 0.00</span></div>
+        <div class="small text-danger" id="discount-warning" hidden>The discount cannot be more than the subtotal.</div>
+
+        <div class="sale-row mt-2"><span>VAT ({{ vat_rate }}%)</span><span id="sum-vat">Rs 0.00</span></div>
+        <div class="sale-total"><span>Total</span><span id="sum-total" aria-live="polite">Rs 0.00</span></div>
+
+        <div class="form-label mt-3 mb-1">Payment method</div>
+        <div class="seg">{% for radio in header.payment_method %}<label for="{{ radio.id_for_label }}">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}</div>
+        {{ header.payment_method.errors }}
+
+        <div id="cash-box" class="mt-3">
+          <label class="form-label mb-1" for="received">Cash received (optional)</label>
+          <input class="form-control" id="received" type="number" min="0" step="0.01" placeholder="0">
+          <div class="sale-row mt-2"><span>Change to return</span><span id="sum-change">Rs 0.00</span></div>
+        </div>
+
+        <button class="btn btn-dark mt-3 w-100">Record sale</button>
+      </div>
+    </div>
   </div>
-  <button class="btn btn-dark mt-3">Record sale</button>
 </form>
 {{ prices|json_script:"prices" }}
+{{ stock|json_script:"stock" }}
 <script>
 const prices = JSON.parse(document.getElementById("prices").textContent);
+const stock = JSON.parse(document.getElementById("stock").textContent);
+const VAT = {{ vat_rate }};
 const lines = [...document.querySelectorAll(".line")];
-function estimate() {
-  let sum = 0;
+const $ = id => document.getElementById(id);
+const money = n => "Rs " + n.toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
+const pick = name => document.querySelector("[name=" + name + "]:checked");
+
+function calc() {
+  let subtotal = 0;
   lines.forEach(line => {
-    const [product, qty, price] = line.querySelectorAll("select, input");
-    const unit = price.value !== "" ? Number(price.value) : (prices[product.value] || 0);
-    sum += (Number(qty.value) || 0) * unit;
+    const product = line.querySelector("select");
+    const qty = line.querySelector('input[name$="quantity"]');
+    const price = line.querySelector('input[name$="unit_price"]');
+    const saved = prices[product.value] || 0;
+    price.placeholder = product.value ? saved.toFixed(2) : "";
+    const unit = price.value !== "" ? Number(price.value) : saved;
+    const amount = (Number(qty.value) || 0) * unit;
+    subtotal += amount;
+    line.querySelector(".line-total").textContent = amount ? money(r2(amount)) : "\u00a0";
+
+    const hint = line.querySelector(".stock-hint"), info = stock[product.value];
+    if (!info) { hint.textContent = ""; return; }
+    const over = (Number(qty.value) || 0) > info.qty;
+    hint.textContent = over ? "Only " + info.qty + " " + info.unit + " in stock" : info.qty + " " + info.unit + " in stock";
+    hint.className = "small mt-1 stock-hint " + (over ? "text-danger" : "text-muted");
   });
-  const discount = Number(document.querySelector("[name=discount]").value) || 0;
-  document.getElementById("estimate").textContent = Math.max(sum - discount, 0).toFixed(2);
+  subtotal = r2(subtotal);
+  const typed = Number(document.querySelector("[name=discount]").value) || 0;
+  const isPercent = (pick("discount_type") || {}).value === "percent";
+  let discount = isPercent ? r2(subtotal * typed / 100) : typed;
+  const tooMuch = discount > subtotal || (isPercent && typed > 100);
+  $("discount-warning").hidden = !tooMuch;
+  discount = Math.min(discount, subtotal);
+  const vat = r2((subtotal - discount) * VAT / 100);
+  const total = r2(subtotal - discount + vat);
+  $("sum-subtotal").textContent = money(subtotal);
+  $("sum-discount").textContent = "- " + money(discount);
+  $("sum-vat").textContent = money(vat);
+  $("sum-total").textContent = money(total);
+
+  const cash = (pick("payment_method") || {}).value === "CASH";
+  $("cash-box").hidden = !cash;
+  const received = Number($("received").value) || 0;
+  $("sum-change").textContent = money(received > total ? r2(received - total) : 0);
 }
-document.querySelectorAll(".line select, .line input, [name=discount]").forEach(e => e.oninput = estimate);
-estimate();
+document.querySelectorAll("form input, form select").forEach(e => { e.addEventListener("input", calc); e.addEventListener("change", calc); });
+
+/* Coming from the product list: ?product=ID&quantity=N fills the first row */
+const params = new URLSearchParams(location.search), wanted = params.get("product");
+const first = lines[0] && lines[0].querySelector("select");
+if (wanted && first && !first.value && [...first.options].some(o => o.value === wanted)) {
+  first.value = wanted;
+  const n = Number(params.get("quantity"));
+  if (n > 0) lines[0].querySelector('input[name$="quantity"]').value = n;
+  history.replaceState(null, "", location.pathname);
+}
+calc();
 </script>
 {% endblock %}

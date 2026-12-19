@@ -52,6 +52,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "inventory.context_processors.contact",
             ],
         },
     },
@@ -98,3 +99,12 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "product_list"
 LOGOUT_REDIRECT_URL = "login"
+
+# Contact details shown in the footer of the login page. Edit these.
+CONTACT = {
+    "address": "Your address, City, Nepal",
+    "address_ne": "तपाईंको ठेगाना, शहर, नेपाल",  # shown when Nepali is selected; leave "" to reuse the address above
+    "phone": "+977-98XXXXXXXX",
+    "email": "support@yourdomain.com",
+    "whatsapp": "+977-98XXXXXXXX",
+}

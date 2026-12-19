@@ -33,12 +33,17 @@ class SaleForm(forms.Form):
 
 
 class SaleHeaderForm(forms.Form):
+    DISCOUNT_TYPES = [("amount", "Rs"), ("percent", "%")]
+
     payment_method = forms.ChoiceField(
-        choices=Sale.Payment.choices, widget=forms.Select(attrs={"class": "form-select"})
+        choices=Sale.Payment.choices, initial=Sale.Payment.CASH, widget=forms.RadioSelect
     )
     discount = forms.DecimalField(
         required=False, min_value=0, max_digits=12, decimal_places=2,
-        widget=forms.NumberInput(attrs={"class": "form-control", "step": "0.01"}),
+        widget=forms.NumberInput(attrs={"class": "form-control", "step": "0.01", "placeholder": "0"}),
+    )
+    discount_type = forms.ChoiceField(
+        required=False, choices=DISCOUNT_TYPES, initial="amount", widget=forms.RadioSelect
     )
 
 

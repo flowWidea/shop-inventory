@@ -1,3 +1,4 @@
+from django.views.generic import RedirectView
 from django.urls import path
 from .team_views import audit_log, team
 from .forecast_views import forecast_page
@@ -40,7 +41,7 @@ urlpatterns = [
     path("products/<int:pk>/edit/", product_views.product_edit, name="product_edit"),
     path("stock/receive/", views.receive_stock_view, name="receive_stock"),
     path("stock/expiring/", views.expiry_list, name="expiry_list"),
-    path("sales/new/", sales_views.record_sale_view, name="record_sale"),
+    path("sales/new/", RedirectView.as_view(pattern_name="sale_new"), name="record_sale"),
     path("sales/", pos_views.sales_page, name="sales_list"),
     path("suppliers/", purchasing_views.supplier_list, name="supplier_list"),
     path("suppliers/new/", purchasing_views.supplier_add, name="supplier_add"),

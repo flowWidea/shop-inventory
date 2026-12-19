@@ -27,7 +27,7 @@ class RoleTests(TestCase):
         return self.client.get(reverse(name)).status_code
 
     def test_permissions_per_role(self):
-        for name in ["product_list", "record_sale", "receive_stock"]:
+        for name in ["product_list", "sale_new", "receive_stock"]:
             self.assertEqual(self.status(self.staff, name), 200, name)
         for name in ["dashboard", "product_add", "supplier_add", "write_off",
                      "order_create", "suggestions", "team", "audit_log"]:
@@ -43,8 +43,16 @@ class RoleTests(TestCase):
 
     def test_staff_sale_is_logged_under_their_name(self):
         self.client.force_login(self.staff)
-        self.client.post(reverse("record_sale"), {
-            "product": self.rice.pk, "quantity": "2", "unit_price": "9"})
+
+        self.client.post(reverse("sale_new"), {
+            "form-TOTAL_FORMS": "1",
+            "form-INITIAL_FORMS": "0",
+            "form-0-product": self.rice.pk,
+            "form-0-quantity": "2",
+            "form-0-unit_price": "9",
+            "payment_method": "CASH",
+        })
+
         entry = AuditEntry.objects.get(action__contains="Sold")
         self.assertEqual((entry.user, entry.business), (self.staff, self.shop))
         self.assertIn("Sold 2", entry.action)

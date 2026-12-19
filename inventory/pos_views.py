@@ -1,9 +1,10 @@
 from datetime import datetime, time, timedelta
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, F, Sum
+from django.db.models import Count, DecimalField, F, Q, Sum, Value
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -38,6 +39,16 @@ def read_lines(formset):
         lines.append((product, data["quantity"], price))
     return lines
 
+def read_discount(header, lines):
+    """The discount in rupees, whether it was typed as Rs or as a percentage."""
+    value = header.cleaned_data["discount"] or Decimal("0")
+    if header.cleaned_data.get("discount_type") == "percent":
+        if value > 100:
+            raise ValueError("A percentage discount cannot be more than 100.")
+        subtotal = sum((q * p for _, q, p in lines), Decimal("0"))
+        value = (subtotal * value / 100).quantize(Decimal("0.01"), ROUND_HALF_UP)
+    return value
+
 
 @login_required
 def sale_new(request):
@@ -50,9 +61,10 @@ def sale_new(request):
     error = ""
     if request.method == "POST" and header.is_valid() and formset.is_valid():
         try:
+            lines = read_lines(formset)
             invoice = create_sale(
-                business, request.user, read_lines(formset),
-                header.cleaned_data["discount"] or Decimal("0"),
+                business, request.user, lines,
+                read_discount(header, lines),
                 header.cleaned_data["payment_method"],
             )
         except ValueError as problem:
@@ -60,9 +72,38 @@ def sale_new(request):
         else:
             messages.success(request, f"Sale {invoice.number} recorded.")
             return redirect("sale_receipt", pk=invoice.pk)
-    prices = {p.pk: float(default_price(p)) for p in Product.objects.filter(business=business)}
+        sellable = Q(batches__expiry_date__isnull=True) | Q(
+        batches__expiry_date__gte=timezone.localdate()
+    )
+        
+        
+    sellable = Q(batches__expiry_date__isnull=True) | Q(
+    batches__expiry_date__gte=timezone.localdate()
+    )
+
+    products = list(
+        Product.objects.filter(business=business).annotate(
+            stock=Coalesce(
+                Sum("batches__quantity", filter=sellable),
+                Value(Decimal("0")),
+                output_field=DecimalField(max_digits=12, decimal_places=2),
+            )
+        )
+    )
+
+    prices = {p.pk: float(default_price(p)) for p in products}
+
+    stock = {
+        p.pk: {"qty": float(p.stock), "unit": p.unit}
+        for p in products
+    }
+
     return render(request, "inventory/sale_new.html", {
-        "header": header, "formset": formset, "error": error, "prices": prices,
+        "header": header,
+        "formset": formset,
+        "error": error,
+        "prices": prices,
+        "stock": stock,
         "vat_rate": float(get_settings(business).vat_rate),
     })
 

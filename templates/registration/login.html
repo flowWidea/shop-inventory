@@ -4,13 +4,172 @@
 
 {% block content %}
 <div class="col-md-5 col-lg-4">
-  <h1 class="h3 mb-3">Log in</h1>
+  <h1 class="h3 mb-3" data-ne="लग इन">Log in</h1>
   <form method="post">
     {% csrf_token %}
     {{ form.as_p }}
     <input type="hidden" name="next" value="{{ next }}">
-    <button class="btn btn-dark" type="submit">Log in</button>
+    <button class="btn btn-dark" type="submit" data-ne="लग इन">Log in</button>
   </form>
-  <p class="mt-3">New here? <a href="{% url 'signup' %}">Create an account</a></p>
+  <p class="mt-3"><span data-ne="नयाँ हुनुहुन्छ?">New here?</span> <a href="{% url 'signup' %}" data-ne="खाता बनाउनुहोस्">Create an account</a></p>
 </div>
+{% endblock %}
+
+{% block below %}
+<!-- Language switch -->
+<details class="ss-lang" id="ss-lang">
+  <summary><i class="bi bi-globe2"></i> <span id="ss-lang-cur">EN</span> <i class="bi bi-chevron-down"></i></summary>
+  <div class="ss-lang-menu">
+    <button type="button" data-lang="en">English</button>
+    <button type="button" data-lang="ne">नेपाली</button>
+  </div>
+</details>
+
+<!-- Features -->
+<section class="lp" id="features">
+  <div class="lp-head">
+    <h2 data-ne="तपाईंको पसललाई चाहिने सबै कुरा">Everything your shop needs</h2>
+    <p data-ne="स्मार्टस्टकले नेपालका साना पसलहरूलाई स्मार्ट तरिकाले स्टक राख्न, कम बर्बाद गर्न र बढी कमाउन मद्दत गर्छ।">SmartStock helps small shops in Nepal stock smarter, waste less and earn more.</p>
+  </div>
+  <div class="lp-grid">
+    <article class="lp-card">
+      <span class="lp-ico"><i class="bi bi-box-seam"></i></span>
+      <h3 data-ne="उत्पादन र स्टक">Products &amp; stock</h3>
+      <p data-ne="फोटो, SKU, वर्ग, एकाइ र पुनः अर्डर सीमासहित उत्पादनहरू। फाइलबाट एकसाथ आयात गर्नुहोस्।">Products with photos, SKU, categories, units and reorder levels. Bulk import from a file.</p>
+    </article>
+    <article class="lp-card">
+      <span class="lp-ico"><i class="bi bi-hourglass-split"></i></span>
+      <h3 data-ne="ब्याच र म्याद ट्र्याकिङ">Batch &amp; expiry tracking</h3>
+      <p data-ne="सबैभन्दा चाँडो म्याद सकिने सामान पहिले बेच्छ र म्याद सकिनुअघि चेतावनी दिन्छ।">Sells the earliest-expiring stock first and warns you before goods expire.</p>
+    </article>
+    <article class="lp-card">
+      <span class="lp-ico"><i class="bi bi-receipt"></i></span>
+      <h3 data-ne="बिक्री र रसिद">Sales &amp; receipts</h3>
+      <p data-ne="छिटो नयाँ बिक्री स्क्रिन, क्रमांकित रसिद, भ्याट र PDF डाउनलोडसहित।">Quick new-sale screen with numbered receipts, VAT and PDF download.</p>
+    </article>
+    <article class="lp-card">
+      <span class="lp-ico"><i class="bi bi-truck"></i></span>
+      <h3 data-ne="आपूर्तिकर्ता र अर्डर">Suppliers &amp; orders</h3>
+      <p data-ne="खरिद अर्डर बनाउनुहोस्, सामान बुझ्नुहोस् र प्रत्येक आपूर्तिकर्ता कति भरपर्दो छ हेर्नुहोस्।">Create purchase orders, receive deliveries and see how reliable each supplier is.</p>
+    </article>
+    <article class="lp-card">
+      <span class="lp-ico"><i class="bi bi-graph-up-arrow"></i></span>
+      <h3 data-ne="पूर्वानुमान र अलर्ट">Forecasts &amp; alerts</h3>
+      <p data-ne="माग पूर्वानुमान, पुनः अर्डर बिन्दु र कम स्टक अलर्टले छिटो बिक्री हुने सामान कहिल्यै सकिँदैन।">Demand forecasts, reorder points and low-stock alerts so you never run out of fast sellers.</p>
+    </article>
+    <article class="lp-card">
+      <span class="lp-ico"><i class="bi bi-stars"></i></span>
+      <h3 data-ne="AI सहायक">AI assistant</h3>
+      <p data-ne="प्रश्न सोध्नुहोस्, खरिद सुझाव लिनुहोस् र के-हुन्छ परिदृश्यहरू सरल भाषामा बुझ्नुहोस्।">Ask questions, get purchasing suggestions and try what-if scenarios, explained in plain words.</p>
+    </article>
+    <article class="lp-card">
+      <span class="lp-ico"><i class="bi bi-file-earmark-bar-graph"></i></span>
+      <h3 data-ne="अंग्रेजी र नेपालीमा रिपोर्ट">Reports in English &amp; Nepali</h3>
+      <p data-ne="बिक्री, नाफा र स्टक जानकारीसहित मासिक रिपोर्ट तपाईंको भाषामा।">Monthly reports with sales, profit and stock insights in your language.</p>
+    </article>
+    <article class="lp-card">
+      <span class="lp-ico"><i class="bi bi-people"></i></span>
+      <h3 data-ne="टोली र SMS अलर्ट">Team &amp; SMS alerts</h3>
+      <p data-ne="मालिक र कर्मचारी भूमिका, हरेक परिवर्तनको अडिट लग र तपाईंको फोनमा SMS अलर्ट।">Owner and staff roles, an audit log of every change, and SMS alerts to your phone.</p>
+    </article>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="lp-footer" id="contact">
+  <div class="wrap lp-foot-grid">
+    <div>
+      <h3 data-ne="सम्पर्क">Contact Us</h3>
+      <ul class="lp-contact">
+        <li><i class="bi bi-geo-alt"></i> <span {% if contact.address_ne %}data-ne="{{ contact.address_ne }}"{% endif %}>{{ contact.address }}</span></li>
+        <li><i class="bi bi-telephone"></i> <span>Tel: <a href="tel:{{ contact.phone_href }}">{{ contact.phone }}</a></span></li>
+        <li><i class="bi bi-envelope"></i> <span>Email: <a href="mailto:{{ contact.email }}">{{ contact.email }}</a></span></li>
+        <li><i class="bi bi-whatsapp"></i> <span>WhatsApp: <a href="https://wa.me/{{ contact.whatsapp_digits }}" target="_blank" rel="noopener">{{ contact.whatsapp }}</a></span></li>
+      </ul>
+      <div class="lp-social">
+        <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+        <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+        <a href="#" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+        <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+        <a href="#" aria-label="X"><i class="bi bi-twitter-x"></i></a>
+      </div>
+    </div>
+    <div>
+      <h3 data-ne="द्रुत लिङ्कहरू">Quick Links</h3>
+      <ul class="lp-links">
+        <li><a href="#top" data-ne="गृहपृष्ठ">Home</a></li>
+        <li><a href="#features" data-ne="सुविधाहरू">Features</a></li>
+        <li><a href="{% url 'about' %}" data-ne="हाम्रो बारेमा">About us</a></li>
+        <li><a href="{% url 'login' %}" data-ne="लग इन">Log in</a></li>
+        <li><a href="{% url 'signup' %}" data-ne="खाता बनाउनुहोस्">Create an account</a></li>
+        <li><a href="#contact" data-ne="सम्पर्क">Contact</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 data-ne="सुविधाहरू">Features</h3>
+      <ul class="lp-links">
+        <li><a href="#features" data-ne="उत्पादन र स्टक">Products &amp; stock</a></li>
+        <li><a href="#features" data-ne="म्याद ट्र्याकिङ">Expiry tracking</a></li>
+        <li><a href="#features" data-ne="बिक्री र रसिद">Sales &amp; receipts</a></li>
+        <li><a href="#features" data-ne="आपूर्तिकर्ता र अर्डर">Suppliers &amp; orders</a></li>
+        <li><a href="#features" data-ne="पूर्वानुमान र रिपोर्ट">Forecasts &amp; reports</a></li>
+      </ul>
+    </div>
+    <div>
+      <h3 data-ne="समाधान">Solutions</h3>
+      <ul class="lp-links">
+        <li><a href="#features" data-ne="किराना तथा सामान्य पसल">Grocery &amp; general stores</a></li>
+        <li><a href="#features" data-ne="फार्मेसी तथा मेडिकल पसल">Pharmacies &amp; medical shops</a></li>
+        <li><a href="#features" data-ne="थोक तथा वितरण">Wholesale &amp; distribution</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="lp-copy"><div class="wrap">&copy; {% now "Y" %} SmartStock. <span data-ne="सबै अधिकार सुरक्षित।">All rights reserved.</span></div></div>
+</footer>
+
+<script>
+(function () {
+  var KEY = "ss_lang";
+  var box = document.getElementById("ss-lang");
+
+  /* Text that Django renders itself (form labels, login error) */
+  [["label[for=id_username]", "प्रयोगकर्ता नाम:"], ["label[for=id_password]", "पासवर्ड:"]].forEach(function (p) {
+    document.querySelectorAll(p[0]).forEach(function (el) { el.setAttribute("data-ne", p[1]); });
+  });
+  document.querySelectorAll(".errorlist li").forEach(function (el) {
+    if (el.textContent.indexOf("Please enter a correct") === 0) {
+      el.setAttribute("data-ne", "कृपया सही प्रयोगकर्ता नाम र पासवर्ड राख्नुहोस्। दुवै फिल्डमा ठूलो/सानो अक्षर फरक पर्न सक्छ।");
+    }
+  });
+
+  function apply(lang) {
+    document.querySelectorAll("[data-ne]").forEach(function (el) {
+      if (!el.hasAttribute("data-en")) el.setAttribute("data-en", el.textContent.trim());
+      el.textContent = lang === "ne" ? el.getAttribute("data-ne") : el.getAttribute("data-en");
+    });
+    document.documentElement.lang = lang;
+    document.getElementById("ss-lang-cur").textContent = lang === "ne" ? "NE" : "EN";
+    box.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.lang === lang); });
+    if (lang === "ne" && !document.getElementById("ss-ne-font")) {
+      var l = document.createElement("link");
+      l.id = "ss-ne-font"; l.rel = "stylesheet";
+      l.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap";
+      document.head.appendChild(l);
+    }
+    try { localStorage.setItem(KEY, lang); } catch (e) {}
+  }
+
+  box.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-lang]");
+    if (!b) return;
+    apply(b.dataset.lang);
+    box.removeAttribute("open");
+  });
+  document.addEventListener("click", function (e) { if (!box.contains(e.target)) box.removeAttribute("open"); });
+
+  var saved = "en";
+  try { saved = localStorage.getItem(KEY) || "en"; } catch (e) {}
+  apply(saved === "ne" ? "ne" : "en");
+})();
+</script>
 {% endblock %}

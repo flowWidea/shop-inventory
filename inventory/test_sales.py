@@ -33,6 +33,14 @@ class SaleTests(TestCase):
     def sell(self, quantity):
         return record_sale(self.rice, Decimal(quantity), Decimal("100"))
 
+    def sale_data(self, product, quantity, price):
+        return {
+            "form-TOTAL_FORMS": "1", "form-INITIAL_FORMS": "0",
+            "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "1000",
+            "form-0-product": product.pk, "form-0-quantity": quantity,
+            "form-0-unit_price": price, "payment_method": "CASH",
+        }
+
     def test_earliest_expiry_is_sold_first(self):
         no_expiry = self.receive("10")
         later = self.receive("10", days=60)
@@ -62,16 +70,16 @@ class SaleTests(TestCase):
     def test_form_records_sale(self):
         self.receive("10")
         response = self.client.post(
-            reverse("record_sale"),
-            {"product": self.rice.pk, "quantity": "4", "unit_price": "100"},
+            reverse("sale_new"),
+            self.sale_data(self.rice, "4", "100"),
             follow=True,
         )
-        self.assertContains(response, "for Rs 400.00")
+        self.assertContains(response, "Sale S-00001 recorded")
 
     def test_form_shows_stock_error(self):
         response = self.client.post(
-            reverse("record_sale"),
-            {"product": self.rice.pk, "quantity": "4", "unit_price": "100"},
+            reverse("sale_new"),
+            self.sale_data(self.rice, "4", "100"),
         )
         self.assertContains(response, "Not enough stock")
 
@@ -79,8 +87,8 @@ class SaleTests(TestCase):
         _, other_rice = make_shop("sita")
         receive_stock(other_rice, Decimal("10"), Decimal("50"))
         self.client.post(
-            reverse("record_sale"),
-            {"product": other_rice.pk, "quantity": "1", "unit_price": "1"},
+            reverse("sale_new"),
+            self.sale_data(other_rice, "1", "1"),
         )
         self.assertEqual(SalesRecord.objects.count(), 0)
 
