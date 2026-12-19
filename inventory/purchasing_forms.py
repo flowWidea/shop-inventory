@@ -75,7 +75,11 @@ OrderLineFormSet = forms.formset_factory(OrderLineForm, extra=5)
 
 
 class ReceiveLineForm(forms.Form):
-    quantity = forms.DecimalField(max_digits=10, decimal_places=2, min_value=0)
+    quantity = forms.DecimalField(label="Good", max_digits=10, decimal_places=2, min_value=0)
+    damaged = forms.DecimalField(
+        required=False, max_digits=10, decimal_places=2, min_value=0
+    )
+    batch_number = forms.CharField(max_length=40, required=False)
     expiry_date = forms.DateField(
         required=False, widget=forms.DateInput(attrs={"type": "date"})
     )

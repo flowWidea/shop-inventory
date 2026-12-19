@@ -7,6 +7,7 @@ from .models import (
     StockBatch,
     StockMovement,
     Supplier,
+    Sale,
 )
 
 
@@ -57,3 +58,11 @@ class StockMovementAdmin(ReadOnlyAdmin):
 @admin.register(SalesRecord)
 class SalesRecordAdmin(ReadOnlyAdmin):
     list_display = ("product", "quantity", "unit_price", "sold_at")
+    
+
+
+
+
+@admin.register(Sale)
+class SaleAdmin(ReadOnlyAdmin):
+    list_display = ("number", "business", "total", "payment_method", "status", "created_at")

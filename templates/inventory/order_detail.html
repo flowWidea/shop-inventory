@@ -13,8 +13,8 @@
     <table class="table">
       <thead>
         <tr>
-          <th>Product</th><th>Ordered</th><th>Unit cost (Rs)</th>
-          {% if is_open %}<th>Received now</th><th>Expiry date</th>{% else %}<th>Received</th>{% endif %}
+          <th>Product</th><th>Ordered</th><th>Received so far</th><th>Unit cost (Rs)</th>
+          {% if is_open %}<th>Good now</th><th>Damaged now</th><th>Batch no.</th><th>Expiry date</th>{% endif %}
         </tr>
       </thead>
       <tbody>
@@ -22,30 +22,38 @@
           <tr>
             <td>{{ item.product.name }}</td>
             <td>{{ item.quantity_ordered }}</td>
+            <td>{{ item.quantity_received }}</td>
             <td>{{ item.unit_cost }}</td>
             {% if is_open %}
               <td>{{ row.quantity }}{{ row.quantity.errors }}</td>
+              <td>{{ row.damaged }}{{ row.damaged.errors }}</td>
+              <td>{{ row.batch_number }}</td>
               <td>{{ row.expiry_date }}{{ row.expiry_date.errors }}</td>
-            {% else %}
-              <td>{{ item.quantity_received }}</td>
             {% endif %}
           </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  {% if is_open %}
-    <button class="btn btn-dark" type="submit">Receive delivery</button>
-  {% endif %}
+  {% if is_open %}<button class="btn btn-dark" type="submit">Record delivery</button>{% endif %}
 </form>
 {% if is_open %}
-  <form method="post" action="{% url 'order_cancel' order.pk %}" class="mt-2">
-    {% csrf_token %}
-    <label class="form-check-label me-2">
-  <input class="form-check-input" type="checkbox" name="by_supplier">
-  Supplier could not deliver
-</label>
-    <button class="btn btn-outline-danger btn-sm" type="submit">Cancel order</button>
-  </form>
+  <div class="d-flex flex-wrap gap-3 mt-3">
+    {% if receipts %}
+    <form method="post" action="{% url 'order_close' order.pk %}" onsubmit="return confirm('Close this order? Anything not yet delivered will count as short.')">{% csrf_token %}
+      <button class="btn btn-outline-secondary btn-sm">Close order with what arrived</button></form>
+    {% else %}
+    <form method="post" action="{% url 'order_cancel' order.pk %}">{% csrf_token %}
+      <label class="form-check-label me-2"><input class="form-check-input" type="checkbox" name="by_supplier"> Supplier could not deliver</label>
+      <button class="btn btn-outline-danger btn-sm" type="submit">Cancel order</button></form>
+    {% endif %}
+  </div>
+{% endif %}
+{% if receipts %}
+<h2 class="h5 mt-4">Deliveries</h2>
+{% for receipt in receipts %}
+  <div class="border-top py-2 small"><strong>{{ receipt.received_at|date:"Y-m-d H:i" }}</strong>, recorded by {{ receipt.received_by.username|default:"unknown" }}:
+    {% for line in receipt.items.all %}{{ line.item.product.name }} good {{ line.quantity_good|floatformat:"-2" }}, damaged {{ line.quantity_damaged|floatformat:"-2" }}{% if not forloop.last %}; {% endif %}{% endfor %}</div>
+{% endfor %}
 {% endif %}
 {% endblock %}

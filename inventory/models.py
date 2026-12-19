@@ -65,6 +65,7 @@ class Product(models.Model):
     selling_price = models.DecimalField(
         max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
     )
+    image = models.ImageField(upload_to="products/", blank=True)
     unit = models.CharField(max_length=3, choices=Unit.choices, default=Unit.PIECE)
     
     @property
@@ -120,11 +121,58 @@ class StockBatch(models.Model):
         return f"{self.product} ({self.quantity})"
 
 
+
+
+class Sale(models.Model):
+    """One receipt. Its lines are SalesRecord rows."""
+
+    class Payment(models.TextChoices):
+        CASH = "CASH", "Cash"
+        DIGITAL = "DIGITAL", "Digital payment"
+
+    class Status(models.TextChoices):
+        COMPLETED = "COMPLETED", "Completed"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="sales")
+    number = models.CharField(max_length=20)
+    sold_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    payment_method = models.CharField(max_length=10, choices=Payment.choices)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.COMPLETED)
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2)
+    discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    vat_rate = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    vat_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total = models.DecimalField(max_digits=12, decimal_places=2)
+    created_at = models.DateTimeField(default=timezone.now)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["business", "number"], name="unique_sale_number")
+        ]
+
+    def __str__(self):
+        return self.number
+
+
+
+
 class SalesRecord(models.Model):
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="sales")
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
     unit_price = models.DecimalField(max_digits=10, decimal_places=2)
     sold_at = models.DateTimeField(default=timezone.now)
+    invoice = models.ForeignKey(
+        Sale, null=True, blank=True, on_delete=models.PROTECT, related_name="lines"
+    )
+    cancelled = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["-sold_at", "-pk"]
@@ -143,6 +191,7 @@ class StockMovement(models.Model):
         SALE = "SALE", "Sold"
         ADJUST = "ADJUST", "Adjusted"
         EXPIRED = "EXPIRED", "Expired"
+        RETURN = "RETURN", "Returned"
 
     batch = models.ForeignKey(
         StockBatch, on_delete=models.PROTECT, related_name="movements"
@@ -267,6 +316,48 @@ class BusinessSettings(models.Model):
     expiry_far_days = models.PositiveSmallIntegerField(default=60)
     expiry_mid_days = models.PositiveSmallIntegerField(default=30)
     expiry_near_days = models.PositiveSmallIntegerField(default=7)
+    notify_low_stock = models.BooleanField("Low and out-of-stock notices", default=True)
+    notify_risk = models.BooleanField("Stockout risk notices", default=True)
+    notify_expiry = models.BooleanField("Expiry notices", default=True)
+    notify_overdue = models.BooleanField("Overdue order notices", default=True)
 
     class Meta:
         verbose_name_plural = "business settings"
+        
+
+
+class GoodsReceipt(models.Model):
+    """One delivery against a purchase order. An order can have several."""
+
+    order = models.ForeignKey(PurchaseOrder, on_delete=models.CASCADE, related_name="receipts")
+    received_at = models.DateTimeField(default=timezone.now)
+    received_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-received_at", "-pk"]
+
+
+class GoodsReceiptItem(models.Model):
+    receipt = models.ForeignKey(GoodsReceipt, on_delete=models.CASCADE, related_name="items")
+    item = models.ForeignKey(PurchaseOrderItem, on_delete=models.PROTECT, related_name="receipt_lines")
+    quantity_good = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    quantity_damaged = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+
+
+class Notification(models.Model):
+    """A stored in-app notice. The key stops the same notice being created twice."""
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="notifications")
+    kind = models.CharField(max_length=20)
+    message = models.CharField(max_length=200)
+    key = models.CharField(max_length=80)
+    created_at = models.DateTimeField(default=timezone.now)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["business", "key"], name="unique_notification_key")
+        ]

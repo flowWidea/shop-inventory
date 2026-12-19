@@ -24,7 +24,7 @@ def dashboard(request):
     today = timezone.localdate()
     days = [today - timedelta(days=n) for n in range(29, -1, -1)]
     sales = SalesRecord.objects.filter(
-        product__business=business, sold_at__date__gte=days[0]
+        product__business=business, sold_at__date__gte=days[0], cancelled=False
     )
     revenue = Sum(F("quantity") * F("unit_price"), output_field=MONEY)
 

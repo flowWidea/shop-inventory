@@ -45,7 +45,7 @@ class RoleTests(TestCase):
         self.client.force_login(self.staff)
         self.client.post(reverse("record_sale"), {
             "product": self.rice.pk, "quantity": "2", "unit_price": "9"})
-        entry = AuditEntry.objects.get()
+        entry = AuditEntry.objects.get(action__contains="Sold")
         self.assertEqual((entry.user, entry.business), (self.staff, self.shop))
         self.assertIn("Sold 2", entry.action)
 

@@ -7,8 +7,16 @@ from . import product_views, purchasing_views, sales_views, views, dashboard
 from .report_views import import_page, order_pdf, report_page
 from .assistant_views import assistant_page
 from .settings_views import settings_page
+from . import pos_views
+from .notification_views import notification_page
 
 urlpatterns = [
+    path("orders/<int:pk>/close/", purchasing_views.order_close, name="order_close"),
+    path("notifications/", notification_page, name="notifications"),
+    path("sales/pos/", pos_views.sale_new, name="sale_new"),
+    path("sales/<int:pk>/receipt/", pos_views.receipt, name="sale_receipt"),
+    path("sales/<int:pk>/receipt.pdf", pos_views.receipt_pdf, name="sale_receipt_pdf"),
+    path("sales/<int:pk>/cancel/", pos_views.sale_cancel, name="sale_cancel"),
     path("settings/", settings_page, name="business_settings"),
     path("assistant/", assistant_page, name="assistant"),
     path("reports/", report_page, name="reports"),
@@ -25,7 +33,7 @@ urlpatterns = [
     path("stock/receive/", views.receive_stock_view, name="receive_stock"),
     path("stock/expiring/", views.expiry_list, name="expiry_list"),
     path("sales/new/", sales_views.record_sale_view, name="record_sale"),
-    path("sales/", sales_views.sales_list, name="sales_list"),
+    path("sales/", pos_views.sales_page, name="sales_list"),
     path("suppliers/", purchasing_views.supplier_list, name="supplier_list"),
     path("suppliers/new/", purchasing_views.supplier_add, name="supplier_add"),
     path(

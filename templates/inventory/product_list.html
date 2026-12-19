@@ -13,6 +13,9 @@ details.filter[open] summary i{transform:rotate(180deg)}
 .item{display:grid;grid-template-columns:72px 1fr 170px;gap:16px;padding:16px 0;border-bottom:1px solid #E5E5E5}
 .item[hidden]{display:none}
 .thumb{height:72px;background:#f4f4f4;display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:#0A5248}
+.thumb{overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover}
+#items.grid .thumb{height:160px}
 .round{width:26px;height:26px;border-radius:50%;border:0;background:#0A5248;color:#fff;line-height:1}
 #items.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:20px}
 #items.grid .item{grid-template-columns:1fr;align-content:start}
@@ -20,7 +23,7 @@ details.filter[open] summary i{transform:rotate(180deg)}
 </style>
 <div class="row row-cols-2 row-cols-md-4 g-4 text-center cats mb-4">
   <div class="col"><a href="{% url 'receive_stock' %}"><div class="tile"><i class="bi bi-box-arrow-in-down"></i></div><div class="mt-2">Receive stock</div></a></div>
-  <div class="col"><a href="{% url 'record_sale' %}"><div class="tile"><i class="bi bi-cash-coin"></i></div><div class="mt-2">New sale</div></a></div>
+  <div class="col"><a href="{% url 'sale_new' %}"><div class="tile"><i class="bi bi-cash-coin"></i></div><div class="mt-2">New sale</div></a></div>
   <div class="col"><a href="{% url 'sales_list' %}"><div class="tile"><i class="bi bi-graph-up"></i></div><div class="mt-2">Sales</div></a></div>
   <div class="col"><a href="{% url 'expiry_list' %}"><div class="tile"><i class="bi bi-clock-history"></i></div><div class="mt-2">Expiring stock</div></a></div>
 </div>
@@ -41,7 +44,7 @@ details.filter[open] summary i{transform:rotate(180deg)}
     <div id="items">
     {% for product in products %}{% with last=product.sales.first %}
       <article class="item" data-name="{{ product.name|lower }}" data-sku="{{ product.sku|lower }}" data-stock="{{ product.stock }}" data-category="{{ product.category|default:'Uncategorised' }}" data-unit="{{ product.get_unit_display }}" data-status="{% if product.stock <= 0 %}Out of stock{% elif product.stock <= product.reorder_level %}Low stock{% else %}In stock{% endif %}">
-        <div class="thumb"><i class="bi bi-box-seam"></i></div>
+        <div class="thumb">{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">{% else %}<i class="bi bi-box-seam"></i>{% endif %}</div>
         <div>
           <strong>{{ product.name }}</strong>
           <div class="small" style="color:#666">Item No. {{ product.sku|default:product.pk }} | <span style="color:#0A5248;font-weight:700">{{ product.stock|floatformat:"-2" }} {{ product.unit }} in stock</span></div>

@@ -8,14 +8,13 @@ from .models import Product, SalesRecord, StockBatch, StockMovement
 @transaction.atomic
 def receive_stock(product, quantity, unit_cost, supplier=None, expiry_date=None,
                   batch_number="", manufactured_on=None):
-    """Create a batch and its ledger entry together, or neither."""
+
     if quantity <= 0:
         raise ValueError("Quantity must be more than zero.")
+
     if supplier and supplier.business_id != product.business_id:
         raise ValueError("Supplier belongs to another shop.")
 
-
-   
     batch = StockBatch.objects.create(
         product=product,
         supplier=supplier,
@@ -25,12 +24,19 @@ def receive_stock(product, quantity, unit_cost, supplier=None, expiry_date=None,
         batch_number=batch_number,
         manufactured_on=manufactured_on,
     )
-    
+
+    StockMovement.objects.create(
+        batch=batch,
+        kind=StockMovement.Kind.IN,
+        quantity=quantity,
+        note="Stock received",
+    )
+
     return batch
 
 
 @transaction.atomic
-def record_sale(product, quantity, unit_price):
+def record_sale(product, quantity, unit_price, invoice=None):
     """Sell from the earliest-expiring batches first. All or nothing."""
     if quantity <= 0:
         raise ValueError("Quantity must be more than zero.")
@@ -50,7 +56,7 @@ def record_sale(product, quantity, unit_price):
         raise ValueError(f"Not enough stock. Only {available} can be sold.")
 
     sale = SalesRecord.objects.create(
-        product=product, quantity=quantity, unit_price=unit_price
+        product=product, quantity=quantity, unit_price=unit_price, invoice=invoice
     )
     remaining = quantity
     for batch in batches:

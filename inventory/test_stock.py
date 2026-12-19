@@ -1,3 +1,4 @@
+from .business_settings import get_settings
 from datetime import timedelta
 from decimal import Decimal
 
@@ -83,10 +84,18 @@ class StockTests(TestCase):
         response = self.client.get(reverse("product_list"))
         self.assertEqual(response.context["products"][0].stock, Decimal("30"))
 
-    def test_expiry_page_uses_30_day_window(self):
+    def test_expiry_page_uses_configured_window(self):
+        days = get_settings(self.shop).expiry_far_days
+
         expired = self.receive(days=-1)
-        edge = self.receive(days=30)
-        self.receive(days=31)
+        edge = self.receive(days=days)
+        self.receive(days=days + 1)
         self.receive()
+
         response = self.client.get(reverse("expiry_list"))
-        self.assertEqual(list(response.context["batches"]), [expired, edge])
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(response.context["batches"]),
+            [expired, edge],
+        )

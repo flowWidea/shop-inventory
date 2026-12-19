@@ -15,7 +15,12 @@ def product_edit(request, pk=None):
         return redirect("product_list")
 
     product = get_object_or_404(Product, pk=pk, business=business) if pk else None
-    form = ProductForm(request.POST or None, instance=product, business=business)
+    form = ProductForm(
+    request.POST or None,
+    request.FILES or None,
+    instance=product,
+    business=business
+)
     if request.method == "POST" and form.is_valid():
         saved = form.save()
         messages.success(request, f"Saved {saved.name}.")

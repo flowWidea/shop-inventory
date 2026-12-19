@@ -1,12 +1,12 @@
 """Explainable supplier ranking and purchase order suggestions."""
-from django.db.models import Q, Sum
+from django.db.models import F, Q, Sum
 from django.utils import timezone
 
 from .forecasting import daily_demand, reorder_plan
 from .models import Product, PurchaseOrder, PurchaseOrderItem
 from .reliability import supplier_score
 
-WEIGHTS = {"price": 35, "on_time": 30, "fill": 20, "lead": 15}
+WEIGHTS = {"price": 30, "on_time": 25, "fill": 15, "quality": 15, "lead": 15}
 NO_HISTORY = 0.5  # neutral mark for a supplier with no delivery record
 
 
@@ -23,7 +23,7 @@ def rank_suppliers(product):
         parts = {
             "price": float(low_price / offer.price) if offer.price else 1,
             "on_time": record["on_time"] / 100 if record else NO_HISTORY,
-            "fill": record["fill"] / 100 if record else NO_HISTORY,
+            "quality": record["quality"] / 100 if record else NO_HISTORY,
             "lead": (low_lead + 1) / (offer.lead_time_days + 1),
         }
         score = round(sum(WEIGHTS[k] * v for k, v in parts.items()))
@@ -48,7 +48,7 @@ def plan_for(product, service="95"):
     lead = ranked[0]["offer"].lead_time_days if ranked else 3
     on_order = PurchaseOrderItem.objects.filter(
         product=product, order__status=PurchaseOrder.Status.ORDERED
-    ).aggregate(n=Sum("quantity_ordered"))["n"]
+    ).aggregate(n=Sum(F("quantity_ordered") - F("quantity_received")))["n"]
     plan = reorder_plan(
         daily_demand(product), lead, float(product.stock or 0),
         float(on_order or 0), service,

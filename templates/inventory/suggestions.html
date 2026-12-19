@@ -2,7 +2,7 @@
 {% block title %}Order suggestions · SmartStock{% endblock %}
 {% block content %}
 <h1 class="h3">Order suggestions</h1>
-<p class="text-muted">Supplier score out of 100: price 35, on-time delivery 30, quantity delivered 20, delivery time 15. Suppliers without history get half marks for delivery.</p>
+<p class="text-muted">Supplier score out of 100: price 30, on-time delivery 25, quantity delivered 15, quality 15, delivery time 15. Suppliers without history get half marks for delivery.</p>
 {% for group in groups %}
   <div class="card card-body mb-3">
     <h2 class="h5">{{ group.supplier.name }}</h2>

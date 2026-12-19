@@ -1,11 +1,12 @@
-from django.db.models import Q
+from django.db.models import Q, Sum
 from django.utils import timezone
 
-from .models import PurchaseOrder
+from .models import GoodsReceiptItem, PurchaseOrder
 
 
 def supplier_score(supplier):
-    """Half timing, half quantity. Overdue and supplier-cancelled orders score zero."""
+    """Timing and quantity, plus quality once damaged goods have been recorded.
+    Overdue and supplier-cancelled orders score zero."""
     status = PurchaseOrder.Status
     orders = supplier.orders.filter(
         Q(status=status.RECEIVED)
@@ -28,9 +29,15 @@ def supplier_score(supplier):
         return None
     on_time_rate = on_time / total * 100
     fill_rate = float(sum(fills) / len(fills)) * 100
+    totals = GoodsReceiptItem.objects.filter(receipt__order__supplier=supplier).aggregate(
+        good=Sum("quantity_good"), bad=Sum("quantity_damaged"))
+    good, bad = totals["good"] or 0, totals["bad"] or 0
+    quality = float(good / (good + bad)) * 100 if good + bad else 100.0
+    parts = [on_time_rate, fill_rate] + ([quality] if good + bad else [])
     return {
+        "quality": round(quality),
         "orders": total,
         "on_time": round(on_time_rate),
         "fill": round(fill_rate),
-        "score": round((on_time_rate + fill_rate) / 2),
+        "score": round(sum(parts) / len(parts)),
     }

@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from .models import PurchaseOrder, Supplier, SupplierProduct
-from .purchasing import cancel_order, create_order, receive_order
+from .purchasing import cancel_order, close_order, create_order, receive_order
 from .purchasing_forms import (
     OrderForm,
     OrderLineFormSet,
@@ -149,7 +149,7 @@ def order_detail(request, business, pk):
             ReceiveLineForm(
                 data,
                 prefix=str(item.pk),
-                initial={"quantity": item.quantity_ordered},
+                initial={"quantity": max(item.quantity_ordered - item.quantity_received, 0)},
             ),
         )
         for item in items
@@ -159,24 +159,32 @@ def order_detail(request, business, pk):
     if request.method == "POST" and is_open:
         if all([row.is_valid() for _, row in rows]):
             received = {
-                item.pk: (
+                                item.pk: (
                     row.cleaned_data["quantity"],
                     row.cleaned_data["expiry_date"],
+                    row.cleaned_data["damaged"] or 0,
+                    row.cleaned_data["batch_number"],
                 )
                 for item, row in rows
             }
             try:
-                receive_order(order, received)
+                receive_order(order, received, request.user)
             except ValueError as problem:
                 error = str(problem)
             else:
-                messages.success(request, "Delivery added to stock.")
+                messages.success(request, "Delivery recorded.")
                 return redirect("order_detail", pk=order.pk)
     return render(
-        request,
-        "inventory/order_detail.html",
-        {"order": order, "rows": rows, "is_open": is_open, "error": error},
-    )
+    request,
+    "inventory/order_detail.html",
+    {
+        "order": order,
+        "rows": rows,
+        "is_open": is_open,
+        "error": error,
+        "receipts": order.receipts.prefetch_related("items__item__product"),
+    },
+)
 
 
 @require_POST
@@ -189,4 +197,19 @@ def order_cancel(request, business, pk):
         messages.error(request, str(problem))
     else:
         messages.success(request, f"Order #{order.pk} cancelled.")
+    return redirect("order_detail", pk=order.pk)
+
+
+
+
+@require_POST
+@shop_required
+def order_close(request, business, pk):
+    order = get_object_or_404(PurchaseOrder, pk=pk, business=business)
+    try:
+        close_order(order)
+    except ValueError as problem:
+        messages.error(request, str(problem))
+    else:
+        messages.success(request, f"Order #{order.pk} closed with what was delivered.")
     return redirect("order_detail", pk=order.pk)

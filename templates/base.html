@@ -44,6 +44,7 @@ main h1,main h2{color:var(--green)}
 <div class="util"><div class="wrap d-flex justify-content-between py-1">
   <span><i class="bi bi-telephone"></i> {% if user.business.phone %}Questions? Call us {{ user.business.phone }}{% else %}Smarter Inventory. Better Decisions.{% endif %}</span>
   <div class="d-flex gap-3">
+        {% if role != "Staff" %}{% unread_count user as unread %}<a href="{% url 'notifications' %}">Notifications{% if unread %} ({{ unread }}){% endif %}</a>{% endif %}
     {% if role != "Staff" and help_url %}<a href="{{ help_url }}">Customer service</a>{% endif %}
     <details class="position-relative"><summary><i class="bi bi-person-fill"></i> {{ user.username }}</summary>
       <div class="position-absolute end-0 bg-white border p-2 text-nowrap" style="z-index:20">
@@ -70,7 +71,7 @@ main h1,main h2{color:var(--green)}
   <div class="nav-links">
     <a {% if page == "product_list" %}class="active" aria-current="page"{% endif %} href="{% url 'product_list' %}">Home</a>
     {% if role != "Staff" %}<a {% if page == "dashboard" %}class="active" aria-current="page"{% endif %} href="{% url 'dashboard' %}">Dashboard</a>{% endif %}
-    <a {% if page == "record_sale" %}class="active" aria-current="page"{% endif %} href="{% url 'record_sale' %}">New sale</a>
+    <a {% if page == "sale_new" or page == "record_sale" %}class="active" aria-current="page"{% endif %} href="{% url 'sale_new' %}">New sale</a>
     <a {% if page == "receive_stock" %}class="active" aria-current="page"{% endif %} href="{% url 'receive_stock' %}">Receive stock</a>
     <a {% if page == "sales_list" %}class="active" aria-current="page"{% endif %} href="{% url 'sales_list' %}">Sales</a>
     {% if role == "Staff" %}

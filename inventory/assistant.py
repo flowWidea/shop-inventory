@@ -51,7 +51,8 @@ def build_facts(business):
         record = supplier_score(supplier)
         suppliers.append({"name": supplier.name, "score": record["score"] if record else None})
     sales = SalesRecord.objects.filter(
-        product__business=business, sold_at__gte=timezone.now() - timedelta(days=30))
+                product__business=business, cancelled=False,
+        sold_at__gte=timezone.now() - timedelta(days=30))
     alerts, insights = build_report(business)
     return {
         "today": str(today), "products": products, "open_orders": orders,

@@ -13,7 +13,7 @@ def daily_demand(product):
     """Units sold per day, up to 84 complete days, oldest first."""
     today = timezone.localdate()
     totals = {}
-    for sold_at, qty in product.sales.values_list("sold_at", "quantity"):
+    for sold_at, qty in product.sales.filter(cancelled=False).values_list("sold_at", "quantity"):
         day = timezone.localtime(sold_at).date()
         totals[day] = totals.get(day, 0) + float(qty)
     if not totals:

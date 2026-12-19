@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}New sale · SmartStock{% endblock %}
+{% block content %}
+<h1 class="h3">New sale</h1>
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+<form method="post" novalidate>{% csrf_token %}
+  {{ formset.management_form }}
+  <div class="row g-2 mb-1 small text-muted"><div class="col-md-5">Product</div><div class="col-md-3">Quantity</div><div class="col-md-3">Price (leave blank for the saved price)</div></div>
+  {% for row in formset %}
+    <div class="row g-2 mb-2 line">
+      <div class="col-md-5">{{ row.product }}{{ row.product.errors }}</div>
+      <div class="col-md-3">{{ row.quantity }}{{ row.quantity.errors }}</div>
+      <div class="col-md-3">{{ row.unit_price }}{{ row.unit_price.errors }}</div>
+    </div>
+  {% endfor %}
+  <div class="row g-3 mt-2">
+    <div class="col-md-3"><label class="form-label" for="{{ header.discount.id_for_label }}">Discount (amount)</label>{{ header.discount }}{{ header.discount.errors }}</div>
+    <div class="col-md-3"><label class="form-label" for="{{ header.payment_method.id_for_label }}">Payment method</label>{{ header.payment_method }}</div>
+    <div class="col-md-6"><div class="small text-muted">Estimate before VAT ({{ vat_rate }}%)</div><div class="fs-5" id="estimate" aria-live="polite">0.00</div></div>
+  </div>
+  <button class="btn btn-dark mt-3">Record sale</button>
+</form>
+{{ prices|json_script:"prices" }}
+<script>
+const prices = JSON.parse(document.getElementById("prices").textContent);
+const lines = [...document.querySelectorAll(".line")];
+function estimate() {
+  let sum = 0;
+  lines.forEach(line => {
+    const [product, qty, price] = line.querySelectorAll("select, input");
+    const unit = price.value !== "" ? Number(price.value) : (prices[product.value] || 0);
+    sum += (Number(qty.value) || 0) * unit;
+  });
+  const discount = Number(document.querySelector("[name=discount]").value) || 0;
+  document.getElementById("estimate").textContent = Math.max(sum - discount, 0).toFixed(2);
+}
+document.querySelectorAll(".line select, .line input, [name=discount]").forEach(e => e.oninput = estimate);
+estimate();
+</script>
+{% endblock %}

@@ -40,7 +40,7 @@ def movement(business, days=30):
         for move in moves.filter(created_at__gte=since).select_related("batch"):
             value = move.quantity * move.batch.unit_cost
             net += value
-            if move.kind == StockMovement.Kind.SALE:
+            if move.kind in (StockMovement.Kind.SALE, StockMovement.Kind.RETURN):
                 cogs -= value
         average = (closing - net + closing) / 2  # (opening + closing) / 2
         total_cogs += cogs

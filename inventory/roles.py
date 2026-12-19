@@ -6,11 +6,22 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from .models import (AuditEntry, Membership, Product, PurchaseOrder, StockMovement,
-                     Supplier, SupplierProduct)
+                     Supplier, SupplierProduct,Sale,GoodsReceipt)
 from .views import get_business
 
-STAFF_PAGES = {"product_list", "receive_stock", "record_sale", "sales_list",
-               "expiry_list", "login", "logout", "signup"}
+STAFF_PAGES = {
+    "product_list",
+    "receive_stock",
+    "record_sale",
+    "sales_list",
+    "sale_new",
+    "sale_receipt",
+    "sale_receipt_pdf",
+    "expiry_list",
+    "login",
+    "logout",
+    "signup",
+}
 ADMIN_ONLY = {"team", "audit_log", "business_settings"}
 actor = ContextVar("actor", default=None)
 
@@ -19,11 +30,13 @@ DESCRIBE = {
     Supplier: lambda s: f"supplier {s.name}",
     SupplierProduct: lambda o: f"price of {o.product.name} from {o.supplier.name}",
     PurchaseOrder: lambda o: f"order #{o.pk} ({o.get_status_display()})",
+    Sale: lambda s: f"sale {s.number} ({s.get_status_display()}, total {s.total})",
     StockMovement: lambda m: f"stock movement: {m.get_kind_display()} "
                              f"{abs(m.quantity)} of {m.batch.product.name}",
     Membership: lambda m: f"team member {m.user.username} "
                           f"({m.get_role_display()}, "
                           f"{'active' if m.user.is_active else 'disabled'})",
+    GoodsReceipt: lambda r: f"delivery for order #{r.order_id}",
 }
 
 

@@ -12,7 +12,8 @@ class SettingsForm(forms.ModelForm):
     class Meta:
         model = BusinessSettings
         fields = ["pan_vat_number", "address", "currency_symbol", "vat_rate",
-                  "expiry_far_days", "expiry_mid_days", "expiry_near_days"]
+                  "expiry_far_days", "expiry_mid_days", "expiry_near_days",
+                  "notify_low_stock", "notify_risk", "notify_expiry", "notify_overdue"]
         labels = {"pan_vat_number": "PAN or VAT number", "vat_rate": "VAT rate (%)",
                   "expiry_far_days": "First expiry warning (days)",
                   "expiry_mid_days": "Second expiry warning (days)",
@@ -22,7 +23,8 @@ class SettingsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
-            field.widget.attrs["class"] = "form-control"
+            is_box = isinstance(field.widget, forms.CheckboxInput)
+            field.widget.attrs["class"] = "form-check-input" if is_box else "form-control"
 
     def clean(self):
         data = super().clean()
