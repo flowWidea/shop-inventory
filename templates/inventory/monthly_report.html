@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Monthly report · SmartStock{% endblock %}
+{% block content %}
+<style>@media print{.util,header.wrap,.nav-bar,.banner,.no-print,.alert{display:none!important}}</style>
+<h1 class="h3">Monthly report</h1>
+<form method="post" class="row g-2 mb-4 no-print">{% csrf_token %}
+  <div class="col-sm-3"><label class="form-label" for="month">Month</label><input class="form-control" id="month" name="month" type="month" value="{{ month }}" required></div>
+  <div class="col-sm-3"><label class="form-label" for="language">Language</label>
+    <select class="form-select" id="language" name="language">{% for code, name in languages.items %}<option value="{{ code }}" {% if code == language %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  <div class="col-sm-3 align-self-end"><button class="btn btn-dark">{% if report %}Regenerate{% else %}Generate report{% endif %}</button></div>
+</form>
+<h2 class="h5">Figures for {{ month }}</h2>
+<div class="table-responsive mb-4"><table class="table table-sm w-auto">
+  <tr><td>Receipts</td><td>{{ facts.receipts }}</td></tr>
+  <tr><td>Sales including VAT (Rs)</td><td>{{ facts.sales_incl_vat }}</td></tr>
+  <tr><td>VAT collected (Rs)</td><td>{{ facts.vat_collected }}</td></tr>
+  <tr><td>Net sales (Rs)</td><td>{{ facts.net_sales }}</td></tr>
+  <tr><td>Cost of goods sold (Rs)</td><td>{{ facts.cost_of_goods_sold }}</td></tr>
+  <tr><td><strong>Gross profit (Rs)</strong></td><td><strong>{{ facts.gross_profit }}</strong></td></tr>
+  <tr><td>Write-off losses (Rs)</td><td>{{ facts.write_off_losses }}</td></tr>
+  <tr><td>Expiry risk, at cost (Rs)</td><td>{{ facts.expiry_risk_value_at_cost }} ({{ facts.expiry_risk_batches }} batches)</td></tr>
+</table>
+<p class="small text-muted">Gross profit is before operating expenses. Net profit is not calculated because expenses are not recorded.</p></div>
+{% if report %}
+  <h2 class="h5">Report</h2>
+  <div class="card card-body" lang="{{ language }}">{{ report.text|linebreaks }}</div>
+  <p class="small text-muted mt-2">{{ report.source }}. Generated {{ report.generated_at|date:"Y-m-d H:i" }}. The AI wrote the words; the figures above were calculated by the system.
+    <button class="btn btn-sm btn-link no-print" onclick="window.print()">Print</button></p>
+{% endif %}
+{% endblock %}

@@ -8,6 +8,15 @@ SECRET_KEY = config("SECRET_KEY")
 DEBUG = config("DEBUG", default=False, cast=bool)
 GEMINI_API_KEY = config("GEMINI_API_KEY", default="")
 GEMINI_MODEL = config("GEMINI_MODEL", default="gemini-3.5-flash-lite")
+AI_DAILY_LIMIT = config("AI_DAILY_LIMIT", default=50, cast=int)
+AI_PROVIDER = config("AI_PROVIDER", default="gemini")
+
+SPARROW_URL = config(
+    "SPARROW_URL",
+    default="http://api.sparrowsms.com/v2/sms/"
+)
+SPARROW_TOKEN = config("SPARROW_TOKEN", default="")
+SPARROW_FROM = config("SPARROW_FROM", default="")
 ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
 INSTALLED_APPS = [

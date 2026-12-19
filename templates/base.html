@@ -49,6 +49,7 @@ main h1,main h2{color:var(--green)}
     <details class="position-relative"><summary><i class="bi bi-person-fill"></i> {{ user.username }}</summary>
       <div class="position-absolute end-0 bg-white border p-2 text-nowrap" style="z-index:20">
         <div>{% if role == "Admin" %}Shop owner{% else %}{{ role }}{% endif %}</div>
+                <a class="d-block" href="{% url 'about' %}">About SmartStock</a>
         {% if role == "Admin" %}<a class="d-block" href="{% url 'team' %}">Team</a><a class="d-block" href="{% url 'audit_log' %}">Audit log</a><a class="d-block" href="{% url 'business_settings' %}">Settings</a>{% endif %}
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-link btn-sm p-0">Log out</button></form>
       </div></details>
@@ -83,7 +84,7 @@ main h1,main h2{color:var(--green)}
   </div>
   {% if role != "Staff" %}
   <details class="more">
-    <summary {% if "supplier" in page or page == "alerts" or page == "expiry_list" or page == "write_off" or page == "forecast" or page == "suggestions" or page == "assistant" %}class="active"{% endif %}>More <i class="bi bi-chevron-down"></i></summary>
+    <summary {% if "supplier" in page or page == "alerts" or page == "expiry_list" or page == "write_off" or page == "forecast" or page == "suggestions" or page == "assistant" or page == "whatif" or page == "monthly_report" or page == "suggestion_history" %}class="active"{% endif %}>More <i class="bi bi-chevron-down"></i></summary>
     <div class="more-menu">
       <a {% if "supplier" in page %}class="active"{% endif %} href="{% url 'supplier_list' %}">Suppliers</a>
       <a {% if page == "alerts" %}class="active"{% endif %} href="{% url 'alerts' %}">Alerts</a>
@@ -91,6 +92,9 @@ main h1,main h2{color:var(--green)}
       <a {% if page == "write_off" %}class="active"{% endif %} href="{% url 'write_off' %}">Write off</a>
       <a {% if page == "forecast" %}class="active"{% endif %} href="{% url 'forecast' %}">Forecast</a>
       <a {% if page == "suggestions" %}class="active"{% endif %} href="{% url 'suggestions' %}">Suggestions</a>
+      <a {% if page == "suggestion_history" %}class="active"{% endif %} href="{% url 'suggestion_history' %}">Suggestion history</a>
+      <a {% if page == "whatif" %}class="active"{% endif %} href="{% url 'whatif' %}">What-if</a>
+      <a {% if page == "monthly_report" %}class="active"{% endif %} href="{% url 'monthly_report' %}">Monthly report</a>
       {% if help_url %}<a {% if page == "assistant" %}class="active"{% endif %} href="{{ help_url }}">Assistant</a>{% endif %}
     </div>
   </details>

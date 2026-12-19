@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}What-if · SmartStock{% endblock %}
+{% block content %}
+<h1 class="h3">What-if simulation</h1>
+<p class="text-muted">Try a change and compare it with today's plan. Nothing is saved or ordered.</p>
+<form method="get" class="row g-3 mb-4" novalidate>
+  {{ form.non_field_errors }}
+  {% for field in form %}
+    <div class="col-md-4"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+  {% endfor %}
+  <div class="col-12"><button class="btn btn-dark">Run simulation</button></div>
+</form>
+{% if result %}
+<h2 class="h5">{{ result.product.name }}</h2>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th></th><th>Current plan</th><th>Scenario</th></tr></thead>
+  <tbody>
+    <tr><td>Delivery time (days)</td><td>{{ result.lead }}</td><td>{{ result.lead2 }}</td></tr>
+    <tr><td>Average daily demand</td><td>{{ result.base.average }}</td><td>{{ result.scenario.average }}</td></tr>
+    <tr><td>Safety stock</td><td>{{ result.base.safety }}</td><td>{{ result.scenario.safety }}</td></tr>
+    <tr><td>Reorder point</td><td>{{ result.base.point }}</td><td>{{ result.scenario.point }}</td></tr>
+    <tr><td>Days of stock left</td><td>{{ result.base.days_left }}</td><td>{{ result.scenario.days_left }}</td></tr>
+    <tr><td>Estimated stockout date</td><td>{{ result.base.stockout|date:"Y-m-d" }}</td><td>{{ result.scenario.stockout|date:"Y-m-d" }}</td></tr>
+    <tr><td>Suggested order</td><td>{{ result.base.order }}</td><td>{{ result.scenario.order }}</td></tr>
+  </tbody></table></div>
+{% endif %}
+{% endblock %}

@@ -6,6 +6,9 @@ from django.utils import timezone
 from .business_settings import get_settings
 from .models import Notification, PurchaseOrder, StockBatch
 from .recommend import plan_for, stocked_products
+from .sms import SmsError, configured, send_sms, valid_mobile
+
+MAX_SMS_ATTEMPTS = 3
 
 
 def generate(business):
@@ -61,3 +64,36 @@ def generate(business):
                 f"Order #{order.pk} from {order.supplier.name} is "
                 f"{(today - order.expected_date).days} days overdue.")
     return created
+
+
+
+
+
+def send_pending_sms(business):
+    """Text the shop's phone about recent unsent notices. Returns the number sent.
+
+    Failed notices are tried again on the next run (up to 3 times). A notice that was
+    sent is never sent again, so retrying cannot create duplicate messages."""
+    config = get_settings(business)
+    if not (config.sms_alerts and configured() and valid_mobile(business.phone)):
+        return 0
+    pending = list(Notification.objects.filter(
+        business=business, read_at=None, sms_status__in=["", "failed"],
+        sms_attempts__lt=MAX_SMS_ATTEMPTS,
+        created_at__gte=timezone.now() - timedelta(days=2),
+    )[:5])
+    if not pending:
+        return 0
+    text = ("SmartStock: " + " | ".join(n.message for n in pending))[:300]
+    try:
+        send_sms(business.phone, text)
+    except SmsError:
+        for note in pending:
+            note.sms_attempts += 1
+            note.sms_status = "failed"
+            note.save(update_fields=["sms_attempts", "sms_status"])
+        return 0
+    for note in pending:
+        note.sms_status = "sent"
+        note.save(update_fields=["sms_status"])
+    return len(pending)

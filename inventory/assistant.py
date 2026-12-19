@@ -5,7 +5,7 @@ from urllib import error, request
 
 from django.conf import settings
 from django.utils import timezone
-
+from .ai_usage import allowed, record
 from .forecasting import daily_demand, forecast, weekly
 from .insights import build_report
 from .models import PurchaseOrder, SalesRecord, Supplier
@@ -62,12 +62,12 @@ def build_facts(business):
     }
 
 
-def ask_gemini(question, facts):
+def ask_gemini(question, facts, instruction=INSTRUCTION):
     url = ("https://generativelanguage.googleapis.com/v1beta/models/"
            f"{settings.GEMINI_MODEL}:generateContent")
     prompt = f"FACTS: {json.dumps(facts, ensure_ascii=False)}\n\nQUESTION: {question}"
     body = {
-        "systemInstruction": {"parts": [{"text": INSTRUCTION}]},
+        "systemInstruction": {"parts": [{"text": instruction}]},
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
     }
     call = request.Request(url, data=json.dumps(body).encode(), headers={
@@ -84,6 +84,22 @@ def ask_gemini(question, facts):
     if not text:
         raise AssistantUnavailable("Gemini sent no answer.")
     return text
+
+
+def provider():
+    """Return the configured AI provider and model, or None."""
+    if settings.AI_PROVIDER == "gemini" and settings.GEMINI_API_KEY:
+        return "Gemini", settings.GEMINI_MODEL
+    return None
+
+
+def ask_model(question, facts, instruction=INSTRUCTION):
+    """Use the configured Gemini AI service."""
+    if not provider():
+        raise AssistantUnavailable("Gemini API key is not configured.")
+
+    return ask_gemini(question, facts, instruction)
+
 
 
 def rule_answer(question, facts):
@@ -122,9 +138,17 @@ def rule_answer(question, facts):
 def answer(business, question):
     """Return (text, source)."""
     facts = build_facts(business)
-    if not settings.GEMINI_API_KEY:
+    service = provider()
+
+    if not service:
         return rule_answer(question, facts), "Built-in answer (no API key set)"
+
+    if not allowed(business):
+        return rule_answer(question, facts), "Built-in answer. The daily AI limit has been reached."
+
     try:
-        return ask_gemini(question, facts), f"Gemini ({settings.GEMINI_MODEL})"
+        record(business)
+        return ask_model(question, facts), f"{service[0]} ({service[1]})"
+
     except AssistantUnavailable as problem:
         return rule_answer(question, facts), f"Built-in answer. {problem}"

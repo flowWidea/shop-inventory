@@ -320,6 +320,7 @@ class BusinessSettings(models.Model):
     notify_risk = models.BooleanField("Stockout risk notices", default=True)
     notify_expiry = models.BooleanField("Expiry notices", default=True)
     notify_overdue = models.BooleanField("Overdue order notices", default=True)
+    sms_alerts = models.BooleanField("Also send new notices by SMS", default=False)
 
     class Meta:
         verbose_name_plural = "business settings"
@@ -355,9 +356,52 @@ class Notification(models.Model):
     key = models.CharField(max_length=80)
     created_at = models.DateTimeField(default=timezone.now)
     read_at = models.DateTimeField(null=True, blank=True)
+    sms_status = models.CharField(max_length=10, blank=True)  # "", "sent" or "failed"
+    sms_attempts = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ["-created_at", "-pk"]
         constraints = [
             models.UniqueConstraint(fields=["business", "key"], name="unique_notification_key")
         ]
+        
+        
+        
+
+
+
+class RecommendationLog(models.Model):
+    """An AI order suggestion the owner approved, with the reasons shown at the time."""
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="recommendations")
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    supplier_name = models.CharField(max_length=120)
+    order = models.ForeignKey(PurchaseOrder, null=True, on_delete=models.SET_NULL, related_name="+")
+    explanation = models.TextField()
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+
+class MonthlyReport(models.Model):
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="monthly_reports")
+    month = models.CharField(max_length=7)
+    language = models.CharField(max_length=2)
+    text = models.TextField()
+    source = models.CharField(max_length=80)
+    generated_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["business", "month", "language"], name="one_report_per_month")
+        ]
+
+
+class AiCall(models.Model):
+    """One request sent to the AI service. Used to enforce a daily limit."""
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="ai_calls")
+    created_at = models.DateTimeField(default=timezone.now)

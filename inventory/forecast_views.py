@@ -1,7 +1,8 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
-from .forecasting import MIN_DAYS, Z, backtest, daily_demand, forecast, weekly
+from .forecasting import (MIN_DAYS, Z, accuracy, backtest, backtest_rows, daily_demand,
+                          demand_ahead, forecast, weekly)
 from .recommend import plan_for, stocked_products
 from .views import get_business
 
@@ -19,7 +20,9 @@ def forecast_page(request):
         plan, _, lead = plan_for(product, service)
         price = product.sales.values_list("unit_price", flat=True).first() or 0
         risk = plan["shortfall"] * float(price) if plan else 0
-        rows.append({"product": product, "lead": lead, "plan": plan, "risk": risk})
+        daily = daily_demand(product)
+        rows.append({"product": product, "lead": lead, "plan": plan, "risk": risk,
+                     "d7": demand_ahead(daily, 7), "d30": demand_ahead(daily, 30)})
     rows.sort(key=lambda r: (
         r["plan"] is None,
         not (r["plan"] and r["plan"]["at_risk"]),
@@ -31,7 +34,7 @@ def forecast_page(request):
         (p for p in products if str(p.pk) == request.GET.get("product")),
         rows[0]["product"] if rows else None,
     )
-    chart, error = None, None
+    chart, error, comparison, hit = None, None, [], None
     if chosen:
         daily = daily_demand(chosen)
         weeks = weekly(daily)
@@ -47,6 +50,15 @@ def forecast_page(request):
                 "high": gap + [f[2] for f in future],
             }
             error = backtest(weeks)
+            comparison = backtest_rows(weeks)
+            hit = accuracy(comparison)
     return render(request, "inventory/forecast.html", {
-        "rows": rows, "chosen": chosen, "chart": chart, "error": error, "service": service,
-    })
+    "products": products,
+    "rows": rows,
+    "chosen": chosen,
+    "chart": chart,
+    "error": error,
+    "service": service,
+    "comparison": comparison,
+    "accuracy": hit,
+})

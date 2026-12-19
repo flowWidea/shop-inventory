@@ -9,8 +9,16 @@ from .assistant_views import assistant_page
 from .settings_views import settings_page
 from . import pos_views
 from .notification_views import notification_page
+from .report_ai_views import monthly_report
+from .whatif_views import whatif_page
+from .recommend_views import history_page
+from .about_views import about
 
 urlpatterns = [
+    path("about/", about, name="about"),
+    path("whatif/", whatif_page, name="whatif"),
+    path("monthly-report/", monthly_report, name="monthly_report"),
+    path("suggestions/history/", history_page, name="suggestion_history"),
     path("orders/<int:pk>/close/", purchasing_views.order_close, name="order_close"),
     path("notifications/", notification_page, name="notifications"),
     path("sales/pos/", pos_views.sale_new, name="sale_new"),

@@ -8,6 +8,8 @@ from .forecasting import daily_demand, forecast, weekly
 from .models import PurchaseOrder, StockMovement, Supplier
 from .recommend import plan_for, stocked_products
 
+OVERSTOCK_DAYS = 90  # more than this many days of stock counts as overstock
+
 ORDER = {"High": 0, "Medium": 1, "Low": 2}
 
 
@@ -45,6 +47,10 @@ def build_report(business):
             alert("High" if urgent else "Medium", "Stockout risk",
                   f"{product.name}: about {plan['days_left']} days of stock left, "
                   f"delivery takes {lead} days.", plan["shortfall"] * float(price))
+        elif plan and plan["days_left"] > OVERSTOCK_DAYS:
+            alert("Low", "Overstock",
+                  f"{product.name}: about {plan['days_left']} days of stock, more than "
+                  f"{OVERSTOCK_DAYS}. Avoid reordering.")
         for text in demand_anomalies(daily):
             alert("Medium", "Unusual demand", f"{product.name}: {text}.")
 

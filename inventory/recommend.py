@@ -42,16 +42,21 @@ def stocked_products(business):
     )
 
 
+def on_order_quantity(product):
+    """Units still to arrive on open orders."""
+    total = PurchaseOrderItem.objects.filter(
+        product=product, order__status=PurchaseOrder.Status.ORDERED
+    ).aggregate(n=Sum(F("quantity_ordered") - F("quantity_received")))["n"]
+    return float(total or 0)
+
+
 def plan_for(product, service="95"):
     """Reorder plan using the recommended supplier's delivery time."""
     ranked = rank_suppliers(product)
     lead = ranked[0]["offer"].lead_time_days if ranked else 3
-    on_order = PurchaseOrderItem.objects.filter(
-        product=product, order__status=PurchaseOrder.Status.ORDERED
-    ).aggregate(n=Sum(F("quantity_ordered") - F("quantity_received")))["n"]
     plan = reorder_plan(
         daily_demand(product), lead, float(product.stock or 0),
-        float(on_order or 0), service,
+        on_order_quantity(product), service,
     )
     return plan, ranked, lead
 

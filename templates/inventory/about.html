@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}About · SmartStock{% endblock %}
+{% block content %}
+<h1 class="h3">SmartStock</h1>
+<p class="lead">Smarter Inventory. Better Decisions.</p>
+<h2 class="h5 mt-4">Sustainable Development Goal 8: Decent Work and Economic Growth</h2>
+<p>SmartStock supports SDG 8 by strengthening the operating capacity of small businesses in Nepal. By reducing inventory losses, simplifying stock management and giving data-based business insights, it helps small retailers protect their profit, sustain their livelihoods and grow.</p>
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Problem for a small shop</th><th>How SmartStock helps</th></tr></thead>
+  <tbody>
+    <tr><td>Running out of fast-selling items</td><td>Demand forecasts, safety stock and reorder points, with stockout alerts</td></tr>
+    <tr><td>Goods expiring before they sell</td><td>Batch tracking, first-expired-first-out selling and expiry warnings</td></tr>
+    <tr><td>Choosing suppliers by price only</td><td>Supplier scores for price, on-time delivery, quantity delivered and quality</td></tr>
+    <tr><td>Paper records and unclear profit</td><td>Numbered receipts, VAT, gross profit and monthly reports in English and Nepali</td></tr>
+  </tbody></table></div>
+<h2 class="h5 mt-4">Technology</h2>
+<div class="table-responsive"><table class="table">
+  <tbody>
+    <tr><th>Backend</th><td>Python and Django, with a scheduled command for daily notifications</td></tr>
+    <tr><th>Frontend</th><td>Bootstrap and Chart.js</td></tr>
+    <tr><th>Database</th><td>PostgreSQL (SQLite for local use)</td></tr>
+    <tr><th>Forecasting</th><td>Linear regression on weekly sales, safety-stock and reorder-point formulas</td></tr>
+    <tr><th>AI language features</th><td>Google Gemini API, used only to explain verified figures; a built-in fallback is used if it is unavailable</td></tr>
+    <tr><th>Documents</th><td>PDF receipts, orders and reports with fpdf2; Nepali text supported</td></tr>
+    <tr><th>Photos</th><td>Pillow resizes product photos before they are stored</td></tr>
+  </tbody></table></div>
+<p class="small text-muted">Email and SMS notifications are not included because they need service credentials.</p>
+{% endblock %}

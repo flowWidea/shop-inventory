@@ -72,3 +72,35 @@ def reorder_plan(daily, lead_days, stock, on_order=0, service="95"):
         "order": order,
         "at_risk": stock <= point,
     }
+    
+    
+
+
+
+def demand_ahead(daily, days):
+    """Expected units over the next `days` days, or None if history is too short."""
+    if len(daily) < MIN_DAYS:
+        return None
+    weeks = weekly(daily)
+    if len(weeks) < 4:
+        return round(mean(daily) * days, 1)
+    future = forecast(weeks, ahead=ceil(days / 7))
+    full, rest = divmod(days, 7)
+    total = sum(f[0] for f in future[:full]) + (future[full][0] * rest / 7 if rest else 0)
+    return round(total, 1)
+
+
+def backtest_rows(weeks):
+    """(predicted, actual) for the last 4 weeks, forecast from earlier weeks only."""
+    if len(weeks) < 8:
+        return []
+    predicted = forecast(weeks[:-4])
+    return [(p[0], a) for p, a in zip(predicted, weeks[-4:])]
+
+
+def accuracy(rows):
+    """100 minus the total error as a share of actual sales, never below 0."""
+    actual = sum(a for _, a in rows)
+    if not actual:
+        return None
+    return max(0, round(100 - sum(abs(p - a) for p, a in rows) / actual * 100))
