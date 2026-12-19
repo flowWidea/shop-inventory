@@ -1,26 +1,10 @@
 {% extends "base.html" %}
-{% block banner %}<div class="banner"><div class="wrap"><h1>Inventory</h1><div style="color:#0A5248">{{ business.name }}</div></div></div>{% endblock %}
+{% block banner %}<div class="banner"><div class="wrap"><div class="hero-glass"><h1>Inventory</h1><div class="hero-sub">{{ business.name }}</div><div class="hero-cta"><a class="btn btn-hero" href="{% url 'sale_new' %}">New sale <i class="bi bi-arrow-right"></i></a></div></div></div></div>{% endblock %}
 {% block content %}
 {% if not business %}
   <p>No shop is linked to this account yet. Add one in the <a href="{% url 'admin:index' %}">admin panel</a>.</p>
 {% else %}
-<style>
-.tile{aspect-ratio:1;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:3rem;color:#fff;background:linear-gradient(140deg,#0A5248,#7d9a8f)}
-.cats a{color:#1A1A1A;text-decoration:none;font-weight:700;font-size:.85rem}
-.filter{border-bottom:1px solid #E5E5E5;padding:10px 0;font-size:.85rem;color:#666}
-.filter summary{font-weight:700;text-transform:uppercase;color:#1A1A1A;display:flex;justify-content:space-between;list-style:none}
-details.filter[open] summary i{transform:rotate(180deg)}
-.item{display:grid;grid-template-columns:72px 1fr 170px;gap:16px;padding:16px 0;border-bottom:1px solid #E5E5E5}
-.item[hidden]{display:none}
-.thumb{height:72px;background:#f4f4f4;display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:#0A5248}
-.thumb{overflow:hidden}
-.thumb img{width:100%;height:100%;object-fit:cover}
-#items.grid .thumb{height:160px}
-.round{width:26px;height:26px;border-radius:50%;border:0;background:#0A5248;color:#fff;line-height:1}
-#items.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:20px}
-#items.grid .item{grid-template-columns:1fr;align-content:start}
-@media(max-width:575px){.item{grid-template-columns:56px 1fr}.item>:last-child{grid-column:2}}
-</style>
+
 <div class="row row-cols-2 row-cols-md-4 g-4 text-center cats mb-4">
   <div class="col"><a href="{% url 'receive_stock' %}"><div class="tile"><i class="bi bi-box-arrow-in-down"></i></div><div class="mt-2">Receive stock</div></a></div>
   <div class="col"><a href="{% url 'sale_new' %}"><div class="tile"><i class="bi bi-cash-coin"></i></div><div class="mt-2">New sale</div></a></div>
@@ -47,8 +31,8 @@ details.filter[open] summary i{transform:rotate(180deg)}
         <div class="thumb">{% if product.image %}<img src="{{ product.image.url }}" alt="{{ product.name }}" loading="lazy">{% else %}<i class="bi bi-box-seam"></i>{% endif %}</div>
         <div>
           <strong>{{ product.name }}</strong>
-          <div class="small" style="color:#666">Item No. {{ product.sku|default:product.pk }} | <span style="color:#0A5248;font-weight:700">{{ product.stock|floatformat:"-2" }} {{ product.unit }} in stock</span></div>
-          <div class="small" style="color:#666">{{ product.category|default:"Uncategorised" }} | Reorder level {{ product.reorder_level|floatformat:"-2" }}{% if product.margin_percent is not None %} | Margin {{ product.margin_percent }}%{% endif %}{% if product.stock <= product.reorder_level %} | Low{% endif %}</div>
+          <div class="small meta">Item No. {{ product.sku|default:product.pk }} | <span class="in-stock">{{ product.stock|floatformat:"-2" }} {{ product.unit }} in stock</span></div>
+          <div class="small meta">{{ product.category|default:"Uncategorised" }} | Reorder level {{ product.reorder_level|floatformat:"-2" }}{% if product.margin_percent is not None %} | Margin {{ product.margin_percent }}%{% endif %}{% if product.stock <= product.reorder_level %} | Low{% endif %}</div>
           <label class="small mt-1"><input type="checkbox" class="pick" value="{{ product.name }}: {{ product.stock|floatformat:'-2' }} {{ product.unit }}{% if last %}, Rs {{ last.unit_price }}{% endif %}"> Compare product</label>
         </div>
         <div class="text-end">

@@ -11,7 +11,7 @@
   {% include "inventory/_metric.html" with icon="clock" label="Batches expiring soon" value=expiring %}
   {% include "inventory/_metric.html" with icon="trash" label="Written off this month (Rs)" value=loss|floatformat:"0g" %}
 </div>
-<div class="card card-body mb-3" style="border-left:4px solid var(--teal)">
+<div class="card card-body mb-3 ai-card">
   <h2 class="h5"><i class="bi bi-stars text-primary"></i> Stock insights</h2>
   <p class="small text-muted">Calculated from the last 30 days of sales.</p>
   {% for product, days_left, amount in insights %}
@@ -39,14 +39,15 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 const data = JSON.parse(document.getElementById("chart-data").textContent);
-const blue = "#0A5248", teal = "#9E6B47";
+SS.theme(Chart);
+const blue = SS.blue, teal = SS.periwinkle;
 function draw(id, type, sets, legend) {
   new Chart(document.getElementById(id), {type, data: {labels: data[id].labels, datasets: sets},
     options: {plugins: {legend: {display: legend}}}});
 }
 draw("flow", "bar", [{label: "In", data: data.flow.in, backgroundColor: blue}, {label: "Out", data: data.flow.out, backgroundColor: teal}], true);
-draw("mix", "doughnut", [{data: data.mix.values, backgroundColor: [blue, teal, "#93c5fd", "#99f6e4", "#1e3a8a", "#cbd5e1"]}], true);
-draw("sales", "line", [{data: data.sales.values, borderColor: blue}], false);
+draw("mix", "doughnut", [{data: data.mix.values, backgroundColor: SS.palette}], true);
+draw("sales", "line", [{data: data.sales.values, borderColor: blue, backgroundColor: "rgba(39,66,216,.12)", fill: true}], false);
 draw("top", "bar", [{data: data.top.values, backgroundColor: blue}], false);
 draw("suppliers", "bar", [{data: data.suppliers.values, backgroundColor: teal}], false);
 </script>

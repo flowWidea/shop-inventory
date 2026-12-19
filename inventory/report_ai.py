@@ -112,9 +112,7 @@ def generate_report(business, month, language):
     """Create or replace the saved report. Returns the MonthlyReport."""
     facts = month_facts(business, month)
     text, source = fallback_text(facts, language), "Built-in summary"
-    
-    source = "Built-in summary. The daily AI limit has been reached."
-        service = provider()
+    service = provider()
 
     if service and allowed(business):
         try:
