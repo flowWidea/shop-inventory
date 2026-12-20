@@ -320,7 +320,11 @@ class BusinessSettings(models.Model):
     notify_risk = models.BooleanField("Stockout risk notices", default=True)
     notify_expiry = models.BooleanField("Expiry notices", default=True)
     notify_overdue = models.BooleanField("Overdue order notices", default=True)
-    sms_alerts = models.BooleanField("Also send new notices by SMS", default=False)
+    email_alerts = models.BooleanField("Also email new notices", default=False)
+    alert_email = models.EmailField(
+        "Email address for alerts", blank=True,
+        help_text="New notices are emailed here. If left empty, the owner account's email is used.",
+    )
 
     class Meta:
         verbose_name_plural = "business settings"
@@ -356,8 +360,8 @@ class Notification(models.Model):
     key = models.CharField(max_length=80)
     created_at = models.DateTimeField(default=timezone.now)
     read_at = models.DateTimeField(null=True, blank=True)
-    sms_status = models.CharField(max_length=10, blank=True)  # "", "sent" or "failed"
-    sms_attempts = models.PositiveSmallIntegerField(default=0)
+    email_status = models.CharField(max_length=10, blank=True)  # "", "sent" or "failed"
+    email_attempts = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         ordering = ["-created_at", "-pk"]

@@ -2,6 +2,7 @@
 {% block title %}Settings · SmartStock{% endblock %}
 {% block content %}
 <h1 class="h3">Settings</h1>
+{% if not email_ready %}<div class="alert alert-warning col-md-6">Email sending is not set up on this server yet (see the README). Notices will stay in the app until it is.</div>{% endif %}
 <form method="post" class="col-md-6" novalidate>{% csrf_token %}
   {{ form.non_field_errors }}
   {% for field in form %}

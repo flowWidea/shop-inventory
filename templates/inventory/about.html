@@ -23,8 +23,8 @@
     <tr><th>AI language features</th><td>Google Gemini API, used only to explain verified figures; a built-in fallback is used if it is unavailable</td></tr>
     <tr><th>Documents</th><td>PDF receipts, orders and reports with fpdf2; Nepali text supported</td></tr>
     <tr><th>Photos</th><td>Pillow resizes product photos before they are stored</td></tr>
-    <tr><th>Notifications</th><td>In-app notifications, with optional SMS through Sparrow SMS</td></tr>
-    <tr><th>Background jobs</th><td>A daily scheduled command (check_alerts). Celery and Redis are not used: Celery needs Redis, and the scheduled command does the same job without it.</td></tr>
+    <tr><th>Notifications</th><td>In-app notifications, with optional email alerts sent through any SMTP account (for example Gmail)</td></tr>
+    <tr><th>Background jobs</th><td>Celery with Redis runs the daily alert check and retries failed emails. The check_alerts command does the same job by hand or from a scheduler.</td></tr>
   </tbody></table></div>
-<p class="small text-muted"><p class="small text-muted">SMS needs a Sparrow SMS account and has not been verified against the live service. Email notifications are not included.</p>
+<p class="small text-muted">Email alerts need a mail account (an SMTP login) set up by whoever runs the server.</p>
 {% endblock %}

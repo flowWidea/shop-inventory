@@ -1,13 +1,14 @@
 import io
 import json
+import smtplib
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
 from unittest.mock import patch
-from urllib.error import HTTPError, URLError
 
 from django.contrib.auth.models import User
-from django.core.management import call_command
+from django.core import mail
+from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
@@ -15,16 +16,11 @@ from django.utils import timezone
 from .assistant import answer, provider
 from .business_settings import get_settings
 from .models import Business, Notification, Product
-from .notifications import generate, send_pending_sms
+from .alert_email import EmailError, build_message, configured, send_alert_email
+from .notifications import generate, send_pending_emails
 from .report_ai import generate_report
 from .services import receive_stock
-from .sms import SmsError, send_sms, valid_mobile
-
-SMS = dict(SPARROW_TOKEN="secret-token", SPARROW_FROM="Demo")
-
-
-def reply(payload):
-    return io.BytesIO(json.dumps(payload).encode())
+from .tasks import check_shop_alerts
 
 
 class GeminiTests(TestCase):
@@ -52,74 +48,221 @@ class GeminiTests(TestCase):
         self.assertIn("Built-in answer", source)
 
 
-@override_settings(**SMS)
-class SmsTests(TestCase):
+@override_settings(
+    EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+    DEFAULT_FROM_EMAIL="smartstock@example.com",
+)
+class EmailTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user("owner")
-        self.shop = Business.objects.create(owner=self.user, name="Shop", phone="9812345678")
-        rice = Product.objects.create(business=self.shop, name="Rice", reorder_level=20)
+        self.user = User.objects.create_user("owner", email="owner@example.com")
+        self.shop = Business.objects.create(
+            owner=self.user, name="Shop", phone="9812345678"
+        )
+        rice = Product.objects.create(
+            business=self.shop, name="Rice", reorder_level=20
+        )
         receive_stock(rice, Decimal("5"), Decimal("1"))
-        config = get_settings(self.shop)
-        config.sms_alerts = True
-        config.save()
-        generate(self.shop)
 
-    def test_number_check_and_request(self):
-        self.assertTrue(valid_mobile("9812345678"))
-        self.assertFalse(valid_mobile("0612345678") or valid_mobile("981234"))
-        with patch("inventory.sms.request.urlopen", return_value=reply({"response_code": 200})) as call:
-            send_sms("9812345678", "Hello")
-        sent = call.call_args[0][0]
-        self.assertIn(b"to=9812345678", sent.data)
-        self.assertIn(b"from=Demo", sent.data)
+        self.config = get_settings(self.shop)
+        self.config.email_alerts = True
+        self.config.alert_email = "shop@example.com"
+        self.config.save()
+
+        generate(self.shop)
+        mail.outbox.clear()
+
+    def test_email_content(self):
+        self.assertGreaterEqual(send_pending_emails(self.shop), 1)
+        (message,) = mail.outbox
+
+        self.assertEqual(message.to, ["shop@example.com"])
+        self.assertIn("Shop", message.subject)
+        self.assertIn("Rice", message.body)
+
+        html, kind = message.alternatives[0]
+        self.assertEqual(kind, "text/html")
+        self.assertIn("Rice", html)
+
+    def test_html_part_escapes_shop_name(self):
+        message = build_message(
+            "a@example.com",
+            "<b>Shop</b>\nX",
+            ["<script>alert(1)</script>"],
+        )
+        html = message.alternatives[0][0]
+
+        self.assertNotIn("<script>", html)
+        self.assertNotIn("\n", message.subject)
 
     def test_sent_once_and_never_duplicated(self):
-        with patch("inventory.sms.request.urlopen", return_value=reply({"response_code": 200})) as call:
-            first = send_pending_sms(self.shop)
-            second = send_pending_sms(self.shop)
+        first = send_pending_emails(self.shop)
+        second = send_pending_emails(self.shop)
+
         self.assertGreaterEqual(first, 1)
-        self.assertEqual((second, call.call_count), (0, 1))
-        self.assertEqual(Notification.objects.exclude(sms_status="sent").count(), 0)
+        self.assertEqual((second, len(mail.outbox)), (0, 1))
+        self.assertEqual(
+            Notification.objects.exclude(email_status="sent").count(), 0
+        )
 
     def test_failures_retry_then_stop(self):
-        bad = HTTPError("u", 403, "x", {}, io.BytesIO(b'{"response_code":1002,"response":"Invalid Token"}'))
-        with patch("inventory.sms.request.urlopen", side_effect=bad):
-            self.assertEqual(send_pending_sms(self.shop), 0)
-        self.assertEqual(Notification.objects.filter(sms_status="failed", sms_attempts=1).count(),
-                         Notification.objects.count())
-        with patch("inventory.sms.request.urlopen", return_value=reply({"response_code": 200})):
-            self.assertGreaterEqual(send_pending_sms(self.shop), 1)  # retry works
-        Notification.objects.update(sms_status="failed", sms_attempts=3)
-        with patch("inventory.sms.request.urlopen") as call:
-            self.assertEqual(send_pending_sms(self.shop), 0)
-        call.assert_not_called()
+        with patch(
+            "inventory.alert_email.EmailMultiAlternatives.send",
+            side_effect=smtplib.SMTPException("down"),
+        ):
+            self.assertEqual(send_pending_emails(self.shop), 0)
 
-    def test_error_text_never_contains_the_token(self):
-        bad = HTTPError("u", 403, "x", {}, io.BytesIO(b'{"response_code":1002,"response":"Invalid Token"}'))
-        with patch("inventory.sms.request.urlopen", side_effect=bad):
-            with self.assertRaises(SmsError) as caught:
-                send_sms("9812345678", "x")
-        self.assertNotIn("secret-token", str(caught.exception))
-        self.assertIn("Invalid Token", str(caught.exception))
+        self.assertEqual(
+            Notification.objects.filter(
+                email_status="failed", email_attempts=1
+            ).count(),
+            Notification.objects.count(),
+        )
 
-    def test_nothing_is_sent_when_off_or_unconfigured(self):
-        config = get_settings(self.shop)
-        config.sms_alerts = False
-        config.save()
-        with patch("inventory.sms.request.urlopen") as call:
-            self.assertEqual(send_pending_sms(self.shop), 0)
-            with override_settings(SPARROW_TOKEN=""):
-                config.sms_alerts = True
-                config.save()
-                self.assertEqual(send_pending_sms(self.shop), 0)
-            self.shop.phone = "01234567"
-            self.assertEqual(send_pending_sms(self.shop), 0)
-        call.assert_not_called()
+        self.assertGreaterEqual(send_pending_emails(self.shop), 1)
 
-    def test_command_and_settings_page(self):
-        with patch("inventory.sms.request.urlopen", return_value=reply({"response_code": 200})):
-            out = StringIO()
-            call_command("check_alerts", stdout=out)
-        self.assertIn("sent by SMS", out.getvalue())
+        Notification.objects.update(email_status="failed", email_attempts=3)
+        mail.outbox.clear()
+
+        self.assertEqual(send_pending_emails(self.shop), 0)
+        self.assertEqual(mail.outbox, [])
+
+    @override_settings(EMAIL_HOST_PASSWORD="secret-pass")
+    def test_error_text_never_contains_the_password(self):
+        bad = smtplib.SMTPAuthenticationError(
+            535, b"Username and Password not accepted"
+        )
+
+        with patch(
+            "inventory.alert_email.EmailMultiAlternatives.send",
+            side_effect=bad,
+        ):
+            with self.assertRaises(EmailError) as caught:
+                send_alert_email("a@example.com", "Shop", ["x"])
+
+        self.assertNotIn("secret-pass", str(caught.exception))
+
+    def test_nothing_is_sent_when_off_unconfigured_or_no_address(self):
+        self.config.email_alerts = False
+        self.config.save()
+
+        self.assertEqual(send_pending_emails(self.shop), 0)
+
+        self.config.email_alerts = True
+        self.config.save()
+
+        smtp = dict(
+            EMAIL_BACKEND="django.core.mail.backends.smtp.EmailBackend",
+            EMAIL_HOST_USER="",
+            EMAIL_HOST_PASSWORD="",
+        )
+
+        with override_settings(**smtp):
+            self.assertFalse(configured())
+            self.assertEqual(send_pending_emails(self.shop), 0)
+
+        self.config.alert_email = ""
+        self.config.save()
+
+        self.user.email = ""
+        self.user.save()
+
+        self.assertEqual(send_pending_emails(self.shop), 0)
+        self.assertEqual(mail.outbox, [])
+
+    def test_falls_back_to_the_owner_account_email(self):
+        self.config.alert_email = ""
+        self.config.save()
+
+        send_pending_emails(self.shop)
+
+        self.assertEqual(mail.outbox[0].to, ["owner@example.com"])
+
+    def test_more_than_one_batch_loses_nothing(self):
+        for i in range(25):
+            Notification.objects.create(
+                business=self.shop,
+                kind="low_stock",
+                key=f"extra:{i}",
+                message=f"Notice {i}",
+            )
+
+        total = Notification.objects.count()
+        sent = (
+            send_pending_emails(self.shop)
+            + send_pending_emails(self.shop)
+        )
+
+        self.assertEqual(sent, total)
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_command_and_celery_task(self):
+        out = StringIO()
+
+        call_command("check_alerts", stdout=out)
+        self.assertIn("emailed", out.getvalue())
+
+        Notification.objects.update(email_status="", email_attempts=0)
+
+        result = check_shop_alerts.apply(args=[self.shop.pk]).get()
+        self.assertIn("emailed", result)
+        self.assertGreaterEqual(len(mail.outbox), 2)
+
+    def test_settings_page_and_validation(self):
         self.client.force_login(self.user)
-        self.assertContains(self.client.get(reverse("business_settings")), "Also send new notices by SMS")
+
+        page = self.client.get(reverse("business_settings"))
+        self.assertContains(page, "Also email new notices")
+        self.assertContains(page, "Email address for alerts")
+        self.assertNotContains(page, "SMS")
+
+        data = {
+            f: page.context["form"][f].value()
+            for f in page.context["form"].fields
+        }
+        data = {
+            k: v for k, v in data.items()
+            if v is not None and v is not False
+        }
+
+        data.update(email_alerts="on", alert_email="")
+
+        self.user.email = ""
+        self.user.save()
+
+        bad = self.client.post(reverse("business_settings"), data)
+        self.assertContains(
+            bad, "Enter an email address to receive alerts"
+        )
+
+        data["alert_email"] = "not-an-email"
+        self.assertEqual(
+            self.client.post(
+                reverse("business_settings"), data
+            ).status_code,
+            200,
+        )
+
+        data["alert_email"] = "new@example.com"
+        self.assertEqual(
+            self.client.post(
+                reverse("business_settings"), data
+            ).status_code,
+            302,
+        )
+
+        self.assertEqual(
+            get_settings(self.shop).alert_email,
+            "new@example.com",
+        )
+
+    def test_send_test_email_command(self):
+        call_command(
+            "send_test_email",
+            "me@example.com",
+            stdout=StringIO(),
+        )
+
+        self.assertEqual(mail.outbox[0].to, ["me@example.com"])
+
+        with self.assertRaises(CommandError):
+            call_command("send_test_email", "nope")

@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
+from .alert_email import configured
 from .business_settings import get_settings
 from .models import BusinessSettings
 from .views import get_business
@@ -13,8 +14,8 @@ class SettingsForm(forms.ModelForm):
         model = BusinessSettings
         fields = ["pan_vat_number", "address", "currency_symbol", "vat_rate",
                   "expiry_far_days", "expiry_mid_days", "expiry_near_days",
-                  "notify_low_stock", "notify_risk", "notify_expiry", "notify_overdue",                  "notify_low_stock", "notify_risk", "notify_expiry", "notify_overdue",
-                  "sms_alerts"]
+                  "notify_low_stock", "notify_risk", "notify_expiry", "notify_overdue",
+                  "email_alerts", "alert_email"]
         labels = {"pan_vat_number": "PAN or VAT number", "vat_rate": "VAT rate (%)",
                   "expiry_far_days": "First expiry warning (days)",
                   "expiry_mid_days": "Second expiry warning (days)",
@@ -34,6 +35,10 @@ class SettingsForm(forms.ModelForm):
             raise forms.ValidationError(
                 "Warnings must run from longest to shortest, for example 60, 30 and 7 days."
             )
+        if data.get("email_alerts"):
+            owner_email = getattr(self.instance.business.owner, "email", "")
+            if not (data.get("alert_email") or owner_email):
+                self.add_error("alert_email", "Enter an email address to receive alerts, or turn email alerts off.")
         return data
 
 
@@ -47,4 +52,4 @@ def settings_page(request):
         form.save()
         messages.success(request, "Settings saved.")
         return redirect("business_settings")
-    return render(request, "inventory/settings.html", {"form": form})
+    return render(request, "inventory/settings.html", {"form": form, "email_ready": configured()})

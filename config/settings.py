@@ -12,13 +12,19 @@ GEMINI_MODEL = config("GEMINI_MODEL", default="gemini-3.5-flash-lite")
 AI_DAILY_LIMIT = config("AI_DAILY_LIMIT", default=50, cast=int)
 AI_PROVIDER = config("AI_PROVIDER", default="gemini")
 
-SPARROW_URL = config(
-    "SPARROW_URL",
-    default="http://api.sparrowsms.com/v2/sms/"
+# Email alerts go out through any SMTP account (Gmail, Outlook, SendGrid, your host...).
+# Set the EMAIL_* values in .env. For Gmail, EMAIL_HOST_PASSWORD must be an App Password.
+EMAIL_BACKEND = config("EMAIL_BACKEND", default="django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = config("EMAIL_HOST", default="smtp.gmail.com")
+EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
+EMAIL_USE_SSL = config("EMAIL_USE_SSL", default=False, cast=bool)  # for port 465
+EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=not EMAIL_USE_SSL, cast=bool)  # for port 587
+EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="") or (
+    f"SmartStock <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "SmartStock <noreply@localhost>"
 )
-SPARROW_TOKEN = config("SPARROW_TOKEN", default="")
-SPARROW_FROM = config("SPARROW_FROM", default="")
-ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -122,7 +128,7 @@ CELERY_BEAT_SCHEDULE = {
         "task": "inventory.tasks.check_all_alerts",
         "schedule": crontab(hour=8, minute=0),
     },
-    "retry-sms-through-the-day": {  # failed texts are retried; this is safe to repeat
+    "retry-email-through-the-day": {  # failed emails are retried; this is safe to repeat
         "task": "inventory.tasks.check_all_alerts",
         "schedule": crontab(hour="12,16,20", minute=0),
     },

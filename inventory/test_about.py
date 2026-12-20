@@ -9,7 +9,7 @@ class AboutTests(TestCase):
     def test_about_page_for_visitors_owners_and_staff(self):
         page = self.client.get(reverse("about"))
         self.assertContains(page, "Sustainable Development Goal 8")
-        self.assertContains(page, "Celery and Redis are not used")
+        self.assertContains(page, "Celery with Redis runs the daily alert check")
         owner = User.objects.create_user("owner")
         shop = Business.objects.create(owner=owner, name="Shop")
         staff = User.objects.create_user("sam")
