@@ -80,3 +80,11 @@ Tests cover stock and sales rules, concurrent sales (on PostgreSQL), roles and d
 - Not included: multiple branches, product variants, barcode scanning, Bikram Sambat dates, a Nepali interface, password recovery, partial returns of single sale lines.
 - Product photos are stored in the `media` folder. Back it up with the database. Serving them in production needs web server setup (the project runs on Django's development server).
 - Passwords: users are created by sign-up or by the owner. There is no email-based reset.
+
+## Background jobs (Celery + Redis)
+1. Start Redis: `docker compose up -d redis`
+2. Worker (new terminal): `celery -A config worker -l info --pool=solo`
+3. Scheduler (new terminal): `celery -A config beat -l info`
+
+`--pool=solo` is needed on Windows. This replaces `run_check_alerts.bat`, so remove it from Task Scheduler.
+Test one job by hand: `python manage.py shell -c "from inventory.tasks import check_all_alerts; check_all_alerts.delay()"`

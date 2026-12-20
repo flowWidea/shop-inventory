@@ -1,3 +1,4 @@
+from celery.schedules import crontab
 from pathlib import Path
 
 from decouple import config
@@ -107,4 +108,22 @@ CONTACT = {
     "phone": "+977-98XXXXXXXX",
     "email": "support@yourdomain.com",
     "whatsapp": "+977-98XXXXXXXX",
+}
+
+
+# Celery + Redis: background jobs. Start Redis, then run a worker and beat (see README).
+CELERY_BROKER_URL = config("REDIS_URL", default="redis://localhost:6379/0")
+CELERY_RESULT_BACKEND = CELERY_BROKER_URL
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_TIME_LIMIT = 300
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_BEAT_SCHEDULE = {
+    "check-alerts-every-morning": {
+        "task": "inventory.tasks.check_all_alerts",
+        "schedule": crontab(hour=8, minute=0),
+    },
+    "retry-sms-through-the-day": {  # failed texts are retried; this is safe to repeat
+        "task": "inventory.tasks.check_all_alerts",
+        "schedule": crontab(hour="12,16,20", minute=0),
+    },
 }
