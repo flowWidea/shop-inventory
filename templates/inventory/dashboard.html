@@ -2,30 +2,51 @@
 {% block title %}Dashboard · SmartStock{% endblock %}
 {% block content %}
 <h1 class="h3">{{ business.name }}</h1>
+<form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+  <div><label class="form-label small mb-1" for="range">Period</label>
+    <select class="form-select" id="range" name="range">
+      <option value="7" {% if span == 7 %}selected{% endif %}>Last 7 days</option>
+      <option value="30" {% if span == 30 %}selected{% endif %}>Last 30 days</option>
+      <option value="90" {% if span == 90 %}selected{% endif %}>Last 90 days</option>
+    </select></div>
+  <button class="btn btn-dark">Apply</button>
+</form>
+<h2 class="h6 text-muted">Last {{ span }} days</h2>
 <div class="row g-3 mb-3">
-  {% include "inventory/_metric.html" with icon="wallet2" label="Inventory value (Rs)" value=stock_value|floatformat:"0g" %}
-  {% include "inventory/_metric.html" with icon="box" label="Total products" value=product_count %}
-  {% include "inventory/_metric.html" with icon="stack" label="Units in stock (all units)" value=units|floatformat:"-2g" %}
-  {% include "inventory/_metric.html" with icon="exclamation-triangle" label="Low stock items" value=low_stock %}
-  {% include "inventory/_metric.html" with icon="truck" label="Suppliers" value=supplier_count %}
-  {% include "inventory/_metric.html" with icon="clock" label="Batches expiring soon" value=expiring %}
-  {% include "inventory/_metric.html" with icon="trash" label="Written off this month (Rs)" value=loss|floatformat:"0g" %}
+  {% url 'sales_list' as sales_url %}{% url 'monthly_report' as report_url %}
+  {% include "inventory/_metric.html" with icon="cash-coin" label="Net sales, before VAT (Rs)" value=profit.net_sales|floatformat:"0g" href=sales_url %}
+  {% include "inventory/_metric.html" with icon="graph-up" label="Gross profit (Rs)" value=profit.gross_profit|floatformat:"0g" href=report_url %}
+  {% include "inventory/_metric.html" with icon="receipt" label="Receipts" value=profit.receipts href=sales_url %}
+  {% include "inventory/_metric.html" with icon="bag" label="Stock bought, at cost (Rs)" value=profit.stock_bought|floatformat:"0g" href=report_url %}
+</div>
+<p class="small text-muted">Gross profit is net sales minus the cost of goods sold, before operating expenses. Net profit is not calculated because expenses are not recorded.</p>
+<h2 class="h6 text-muted">Stock now</h2>
+<div class="row g-3 mb-3">
+  {% url 'product_list' as stock_url %}{% url 'alerts' as alerts_url %}{% url 'supplier_list' as supplier_url %}{% url 'expiry_list' as expiry_url %}{% url 'write_off' as writeoff_url %}
+  {% include "inventory/_metric.html" with icon="wallet2" label="Inventory value (Rs)" value=stock_value|floatformat:"0g" href=stock_url %}
+  {% include "inventory/_metric.html" with icon="box" label="Total products" value=product_count href=stock_url %}
+  {% include "inventory/_metric.html" with icon="stack" label="Units in stock (all units)" value=units|floatformat:"-2g" href=stock_url %}
+  {% include "inventory/_metric.html" with icon="exclamation-triangle" label="Low stock items" value=low_stock href=alerts_url %}
+  {% include "inventory/_metric.html" with icon="truck" label="Suppliers" value=supplier_count href=supplier_url %}
+  {% include "inventory/_metric.html" with icon="clock" label="Batches expiring soon" value=expiring href=expiry_url %}
+  {% include "inventory/_metric.html" with icon="trash" label="Written off this month (Rs)" value=loss|floatformat:"0g" href=writeoff_url %}
 </div>
 <div class="card card-body mb-3 ai-card">
   <h2 class="h5"><i class="bi bi-stars text-primary"></i> Stock insights</h2>
-  <p class="small text-muted">Calculated from the last 30 days of sales.</p>
+  <p class="small text-muted">Calculated from the last {{ span }} days of sales.</p>
   {% for product, days_left, amount in insights %}
     <div class="border-top py-2"><strong>{{ product.name }}</strong>:
     {% if days_left is not None %}about {{ days_left }} days of stock left. Consider ordering {{ amount }} {{ product.unit }}.
-    {% else %}no sales in 30 days, {{ amount }} {{ product.unit }} sitting in stock.{% endif %}</div>
+    {% else %}no sales in {{ span }} days, {{ amount }} {{ product.unit }} sitting in stock.{% endif %}</div>
   {% empty %}<p class="mb-0">Nothing needs attention yet.</p>{% endfor %}
 </div>
 <div class="row g-3 mb-3">
   <div class="col-lg-8"><div class="card card-body h-100"><h2 class="h6">Stock in vs stock out</h2><canvas id="flow"></canvas></div></div>
   <div class="col-lg-4"><div class="card card-body h-100"><h2 class="h6">Units by product (top 6)</h2><canvas id="mix"></canvas></div></div>
-  <div class="col-md-4"><div class="card card-body h-100"><h2 class="h6">Sales, 30 days (Rs)</h2><canvas id="sales"></canvas></div></div>
+  <div class="col-md-4"><div class="card card-body h-100"><h2 class="h6">Sales, {{ span }} days (Rs)</h2><canvas id="sales"></canvas></div></div>
   <div class="col-md-4"><div class="card card-body h-100"><h2 class="h6">Top products (Rs)</h2><canvas id="top"></canvas></div></div>
   <div class="col-md-4"><div class="card card-body h-100"><h2 class="h6">Supplier scores</h2><canvas id="suppliers"></canvas></div></div>
+  <div class="col-md-4"><div class="card card-body h-100"><h2 class="h6">Stock value by category (Rs)</h2><canvas id="category"></canvas></div></div>
 </div>
 <div class="row g-3">
   <div class="col-lg-6"><div class="card card-body h-100"><h2 class="h6">Low stock alerts</h2>
@@ -50,5 +71,6 @@ draw("mix", "doughnut", [{data: data.mix.values, backgroundColor: SS.palette}], 
 draw("sales", "line", [{data: data.sales.values, borderColor: blue, backgroundColor: "rgba(39,66,216,.12)", fill: true}], false);
 draw("top", "bar", [{data: data.top.values, backgroundColor: blue}], false);
 draw("suppliers", "bar", [{data: data.suppliers.values, backgroundColor: teal}], false);
+draw("category", "doughnut", [{data: data.category.values, backgroundColor: SS.palette}], true);
 </script>
 {% endblock %}

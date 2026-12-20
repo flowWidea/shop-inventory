@@ -10,6 +10,7 @@ from django.utils import timezone
 from .models import Product, SalesRecord, StockBatch, StockMovement, Supplier
 from .reliability import supplier_score
 from .business_settings import get_settings
+from .finance import sales_profit
 from .views import get_business
 
 MONEY = DecimalField(max_digits=14, decimal_places=2)
@@ -22,7 +23,8 @@ def dashboard(request):
         return redirect("product_list")
 
     today = timezone.localdate()
-    days = [today - timedelta(days=n) for n in range(29, -1, -1)]
+    span = int(request.GET.get("range", 30)) if request.GET.get("range") in ("7", "30", "90") else 30
+    days = [today - timedelta(days=n) for n in range(span - 1, -1, -1)]
     sales = SalesRecord.objects.filter(
         product__business=business, sold_at__date__gte=days[0], cancelled=False
     )
@@ -84,7 +86,7 @@ def dashboard(request):
         stock = p.stock or Decimal("0")
         if stock <= p.reorder_level:
             low_items.append((p, stock))
-        daily_use = sold.get(p.pk, Decimal("0")) / 30
+        daily_use = sold.get(p.pk, Decimal("0")) / span
         if daily_use and stock / daily_use <= 7:
             need = max(daily_use * 14 - stock, Decimal("0"))
             insights.append((p, int(stock / daily_use), round(need, 1)))
@@ -105,7 +107,22 @@ def dashboard(request):
         ((p.name, float(p.stock or 0)) for p in products), key=lambda r: -r[1]
     )[:6]
 
+    profit = sales_profit(business, days[0], today + timedelta(days=1))
+    by_category = (
+        StockBatch.objects.filter(
+            Q(expiry_date__isnull=True) | Q(expiry_date__gte=today),
+            product__business=business
+        )
+        .values("product__category")
+        .annotate(value=Sum(F("quantity") * F("unit_cost"), output_field=MONEY))
+        .order_by("-value")
+    )
+
     charts = {
+        "category": {
+            "labels": [r["product__category"] or "Uncategorised" for r in by_category],
+            "values": [float(r["value"]) for r in by_category],
+        },
         "flow": {"labels": [d.strftime("%b %d") for d in days],
                  "in": flow["IN"], "out": flow["SALE"]},
         "mix": {"labels": [n for n, _ in mix], "values": [v for _, v in mix]},
@@ -127,6 +144,8 @@ def dashboard(request):
         "inventory/dashboard.html",
         {
             "charts": charts,
+            "span": span,
+            "profit": profit,
             "units": units,
             "supplier_count": Supplier.objects.filter(business=business).count(),
             "recent": movements.select_related("batch__product").order_by("-created_at")[:6],

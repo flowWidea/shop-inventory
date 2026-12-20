@@ -1,1 +1,1 @@
-<div class="col-6 col-xl-3"><div class="card card-body h-100"><i class="icon bi bi-{{ icon }} mb-2"></i><span class="text-muted small">{{ label }}</span><strong class="fs-4">{{ value }}</strong></div></div>
+<div class="col-6 col-xl-3">{% if href %}<a href="{{ href }}" class="text-decoration-none text-reset d-block h-100">{% endif %}<div class="card card-body h-100"><i class="icon bi bi-{{ icon }} mb-2"></i><span class="text-muted small">{{ label }}</span><strong class="fs-4">{{ value }}</strong></div>{% if href %}</a>{% endif %}</div>
