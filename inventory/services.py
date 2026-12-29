@@ -1,3 +1,4 @@
+from datetime import timedelta
 from django.db import transaction
 from django.db.models import F, Q
 from django.utils import timezone
@@ -14,6 +15,9 @@ def receive_stock(product, quantity, unit_cost, supplier=None, expiry_date=None,
 
     if supplier and supplier.business_id != product.business_id:
         raise ValueError("Supplier belongs to another shop.")
+    if expiry_date is None and product.shelf_life_days:
+        # Perishable food: the use-by date follows from the shelf life set on the product.
+        expiry_date = timezone.localdate() + timedelta(days=product.shelf_life_days)
 
     batch = StockBatch.objects.create(
         product=product,

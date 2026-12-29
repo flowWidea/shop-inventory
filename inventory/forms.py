@@ -64,7 +64,7 @@ class WriteOffForm(forms.Form):
         label="Reason",
         choices=[
             (StockMovement.Kind.EXPIRED, "Expired"),
-            (StockMovement.Kind.ADJUST, "Damaged, missing or miscounted"),
+            (StockMovement.Kind.ADJUST, "Spoiled, damaged, missing or miscounted"),
         ],
     )
     note = forms.CharField(max_length=200, required=False)

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}How we manage food stock · SmartStock{% endblock %}
+{% block content %}
+<h1 class="h3">How we manage food stock</h1>
+<p class="lead text-center">Food loses value when it sits too long, spoils, or runs out. SmartStock handles three kinds of food in three different ways.</p>
+
+<div class="table-responsive"><table class="table">
+  <thead><tr><th>Kind of food</th><th>Examples</th><th>How it is recorded</th><th>Which is sold first</th></tr></thead>
+  <tbody>
+    <tr><td>No expiry date</td><td>Rice, lentils, flour, sugar, salt</td><td>Each delivery is a batch with the date it arrived and an optional batch number</td><td>The oldest batch (first in, first out)</td></tr>
+    <tr><td>Printed expiry date</td><td>Packaged noodles, oil, biscuits</td><td>The expiry date is entered when the stock is received</td><td>The batch that expires soonest</td></tr>
+    <tr><td>Spoils in a few days</td><td>Vegetables, fruit, bread</td><td>A shelf life in days is set once on the product, so each delivery gets a use-by date automatically</td><td>The batch with the earliest use-by date</td></tr>
+  </tbody></table></div>
+
+<h2 class="h5 mt-4">1. Food with no expiry date: first in, first out</h2>
+<p>Dry goods such as rice or lentils are not left in one mixed pile. Every delivery is recorded as its own batch with the date it arrived. When a sale is made, the system takes stock from the oldest batch first, so old stock does not sit at the back of the shelf. The sale records which batch it came from, so the stock history stays exact.</p>
+
+<h2 class="h5 mt-4">2. Food that spoils in days: use-by dates</h2>
+<ul>
+  <li>Set the <strong>shelf life in days</strong> on the product (for example 3 days for leafy vegetables). When stock is received without a date, the use-by date is filled in from that shelf life. A real date can still be entered if it is known.</li>
+  <li>The soonest-to-spoil batch is sold first, and <strong>expired stock can never be sold</strong>.</li>
+  <li>Order suggestions for these items never cover more days of sales than the shelf life, so the shop is not told to buy more than it can sell before it spoils.</li>
+</ul>
+
+<h2 class="h5 mt-4">3. Daily monitoring</h2>
+<ul>
+  <li>A daily check (set for 07:00) creates notifications for low stock, stock that may run out before the next delivery, batches close to expiry and late orders. It can also email them.</li>
+  <li>The <strong>Expiring stock</strong> page lists expired and soon-to-expire batches in warning levels. The owner sets the warning days under Settings; the defaults are 60, 30 and 7 days. A shop that sells mostly vegetables can set them to values such as 3, 2 and 1.</li>
+  <li>Staff can see the Expiring stock page, so whoever opens the shop can see what to sell first.</li>
+</ul>
+
+<h2 class="h5 mt-4">4. Spoilage tracking</h2>
+<ul>
+  <li>Spoiled or expired food is removed with <strong>Write off spoiled stock</strong>. The reason is either "Expired" or "Spoiled, damaged, missing or miscounted", with a short note such as "rotten".</li>
+  <li>Each write-off is saved in the stock history and in the audit log with who did it and when. Stock is never changed silently.</li>
+  <li>The value of written-off stock, at cost, appears on the dashboard and in the monthly report, so the owner can see what spoilage costs.</li>
+  <li>Reports show slow-moving and unsold stock, which is the stock most likely to spoil next.</li>
+</ul>
+
+<h2 class="h5 mt-4">Why this approach</h2>
+<p>First in, first out and soonest-to-expire-first are the standard ways to cut waste in food retail, and they cost nothing to follow when the system does the choosing. Recording every write-off turns "the vegetables went bad" into a number that can be tracked and reduced over time.</p>
+
+<h2 class="h5 mt-4">Limits</h2>
+<ul>
+  <li>Expiry warning days are one setting for the whole shop, not one per product.</li>
+  <li>Quantities are counted by unit, kilogram or packet. There is no weighing scale or temperature sensor.</li>
+  <li>A count that shows more stock than recorded is entered by receiving the stock; the write-off page only reduces stock.</li>
+</ul>
+{% endblock %}

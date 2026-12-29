@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from .forecasting import Z, daily_demand, reorder_plan
 from .models import Product
-from .recommend import on_order_quantity, plan_for, stocked_products
+from .recommend import cover_days, on_order_quantity, plan_for, stocked_products
 from .views import get_business
 
 
@@ -45,7 +45,8 @@ def whatif_page(request):
         scaled = [d * (1 + data["demand_change"] / 100) for d in daily_demand(product)]
         lead2 = lead if data["lead_days"] is None else data["lead_days"]
         stock = float(product.stock or 0) + float(data["extra_stock"])
-        scenario = reorder_plan(scaled, lead2, stock, on_order_quantity(product), data["service"])
+        scenario = reorder_plan(scaled, lead2, stock, on_order_quantity(product), data["service"],
+                                cover_days(product))
         if base and scenario:
             today = timezone.localdate()
             for plan in (base, scenario):

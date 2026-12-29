@@ -19,12 +19,12 @@
 <div class="ss-progress" aria-hidden="true"></div>
 {% url 'assistant' as help_url %}
 {% with page=request.resolver_match.url_name role=request.role %}
+<div class="ss-bar">
 {% if user.is_authenticated %}
 <div class="util"><div class="wrap d-flex justify-content-between py-1">
   <span><i class="bi bi-telephone"></i> {% if user.business.phone %}Questions? Call us {{ user.business.phone }}{% else %}Smarter Inventory. Better Decisions.{% endif %}</span>
   <div class="d-flex gap-3">
         {% if role != "Staff" %}{% unread_count user as unread %}<a href="{% url 'notifications' %}">Notifications{% if unread %} ({{ unread }}){% endif %}</a>{% endif %}
-    {% if role != "Staff" and help_url %}<a href="{{ help_url }}">Customer service</a>{% endif %}
     <details class="position-relative"><summary><i class="bi bi-person-fill"></i> {{ user.username }}</summary>
       <div class="position-absolute end-0 bg-white border p-2 text-nowrap ss-menu" style="z-index:20">
         <div>{% if role == "Admin" %}Shop owner{% else %}{{ role }}{% endif %}</div>
@@ -46,38 +46,48 @@
   <a class="text-decoration-none text-dark small" href="{% url 'order_list' %}"><i class="bi bi-cart-fill fs-5"></i> {{ count }} OPEN ORDER{{ count|pluralize:"S" }}</a>{% endif %}
   {% endif %}
 </header>
+</div>
 {% if user.is_authenticated %}
 <nav class="nav-bar" aria-label="Main"><div class="wrap">
   <div class="nav-links">
     <a {% if page == "product_list" %}class="active" aria-current="page"{% endif %} href="{% url 'product_list' %}">Home</a>
-    {% if role != "Staff" %}<a {% if page == "dashboard" %}class="active" aria-current="page"{% endif %} href="{% url 'dashboard' %}">Dashboard</a>{% endif %}
     <a {% if page == "sale_new" or page == "record_sale" %}class="active" aria-current="page"{% endif %} href="{% url 'sale_new' %}">New sale</a>
-    <a {% if page == "receive_stock" %}class="active" aria-current="page"{% endif %} href="{% url 'receive_stock' %}">Receive stock</a>
-    <a {% if page == "sales_list" %}class="active" aria-current="page"{% endif %} href="{% url 'sales_list' %}">Sales</a>
+    <details class="more">
+      <summary {% if page == "receive_stock" or page == "expiry_list" or page == "write_off" or page == "food_management" %}class="active"{% endif %}>Stock <i class="bi bi-chevron-down"></i></summary>
+      <div class="more-menu">
+        <a {% if page == "receive_stock" %}class="active"{% endif %} href="{% url 'receive_stock' %}">Receive stock</a>
+        <a {% if page == "expiry_list" %}class="active"{% endif %} href="{% url 'expiry_list' %}">Expiring stock</a>
+        {% if role != "Staff" %}<a {% if page == "write_off" %}class="active"{% endif %} href="{% url 'write_off' %}">Write off spoiled stock</a>{% endif %}
+        <a {% if page == "food_management" %}class="active"{% endif %} href="{% url 'food_management' %}">Food stock guide</a>
+      </div>
+    </details>
     {% if role == "Staff" %}
-    <a {% if page == "expiry_list" %}class="active" aria-current="page"{% endif %} href="{% url 'expiry_list' %}">Expiring</a>
+    <a {% if page == "sales_list" %}class="active" aria-current="page"{% endif %} href="{% url 'sales_list' %}">Sales</a>
     {% else %}
-    <a {% if "order" in page %}class="active" aria-current="page"{% endif %} href="{% url 'order_list' %}">Orders</a>
-    <a {% if "report" in page %}class="active" aria-current="page"{% endif %} href="{% url 'reports' %}">Reports</a>
+    <details class="more">
+      <summary {% if "supplier" in page or "order" in page or page == "suggestions" or page == "suggestion_history" %}class="active"{% endif %}>Purchasing <i class="bi bi-chevron-down"></i></summary>
+      <div class="more-menu">
+        <a {% if "supplier" in page %}class="active"{% endif %} href="{% url 'supplier_list' %}">Suppliers</a>
+        <a {% if "order" in page %}class="active"{% endif %} href="{% url 'order_list' %}">Orders</a>
+        <a {% if page == "suggestions" %}class="active"{% endif %} href="{% url 'suggestions' %}">Order suggestions</a>
+        <a {% if page == "suggestion_history" %}class="active"{% endif %} href="{% url 'suggestion_history' %}">Suggestion history</a>
+      </div>
+    </details>
+    <details class="more">
+      <summary {% if page == "dashboard" or page == "sales_list" or page == "reports" or page == "report" or page == "monthly_report" or page == "forecast" or page == "whatif" or page == "alerts" or page == "assistant" %}class="active"{% endif %}>Insights <i class="bi bi-chevron-down"></i></summary>
+      <div class="more-menu">
+        <a {% if page == "dashboard" %}class="active"{% endif %} href="{% url 'dashboard' %}">Dashboard</a>
+        <a {% if page == "sales_list" %}class="active"{% endif %} href="{% url 'sales_list' %}">Sales</a>
+        <a {% if page == "reports" or page == "report" %}class="active"{% endif %} href="{% url 'reports' %}">Reports</a>
+        <a {% if page == "monthly_report" %}class="active"{% endif %} href="{% url 'monthly_report' %}">Monthly report</a>
+        <a {% if page == "forecast" %}class="active"{% endif %} href="{% url 'forecast' %}">Forecast</a>
+        <a {% if page == "whatif" %}class="active"{% endif %} href="{% url 'whatif' %}">What-if</a>
+        <a {% if page == "alerts" %}class="active"{% endif %} href="{% url 'alerts' %}">Alerts</a>
+        {% if help_url %}<a {% if page == "assistant" %}class="active"{% endif %} href="{{ help_url }}">Assistant</a>{% endif %}
+      </div>
+    </details>
     {% endif %}
   </div>
-  {% if role != "Staff" %}
-  <details class="more">
-    <summary {% if "supplier" in page or page == "alerts" or page == "expiry_list" or page == "write_off" or page == "forecast" or page == "suggestions" or page == "assistant" or page == "whatif" or page == "monthly_report" or page == "suggestion_history" %}class="active"{% endif %}>More <i class="bi bi-chevron-down"></i></summary>
-    <div class="more-menu">
-      <a {% if "supplier" in page %}class="active"{% endif %} href="{% url 'supplier_list' %}">Suppliers</a>
-      <a {% if page == "alerts" %}class="active"{% endif %} href="{% url 'alerts' %}">Alerts</a>
-      <a {% if page == "expiry_list" %}class="active"{% endif %} href="{% url 'expiry_list' %}">Expiring</a>
-      <a {% if page == "write_off" %}class="active"{% endif %} href="{% url 'write_off' %}">Write off</a>
-      <a {% if page == "forecast" %}class="active"{% endif %} href="{% url 'forecast' %}">Forecast</a>
-      <a {% if page == "suggestions" %}class="active"{% endif %} href="{% url 'suggestions' %}">Suggestions</a>
-      <a {% if page == "suggestion_history" %}class="active"{% endif %} href="{% url 'suggestion_history' %}">Suggestion history</a>
-      <a {% if page == "whatif" %}class="active"{% endif %} href="{% url 'whatif' %}">What-if</a>
-      <a {% if page == "monthly_report" %}class="active"{% endif %} href="{% url 'monthly_report' %}">Monthly report</a>
-      {% if help_url %}<a {% if page == "assistant" %}class="active"{% endif %} href="{{ help_url }}">Assistant</a>{% endif %}
-    </div>
-  </details>
-  {% endif %}
 </div></nav>
 {% block banner %}<div class="banner"><div class="wrap"><div class="hero-glass"><div class="page-title" id="page-title"></div></div></div></div>{% endblock %}
 {% endif %}
@@ -93,11 +103,12 @@
   if (banner) banner.textContent = document.title.split("·")[0].replace("SmartStock", "") || document.querySelector("main h1")?.textContent || "SmartStock";
 </script>
 <script>
-  const more = document.querySelector(".more");
-  if (more) {
-    document.addEventListener("click", e => { if (!more.contains(e.target)) more.open = false; });
-    document.addEventListener("keydown", e => { if (e.key === "Escape") more.open = false; });
-  }
+  const menus = [...document.querySelectorAll(".more")];
+  document.addEventListener("click", e => menus.forEach(m => { if (!m.contains(e.target)) m.open = false; }));
+  document.addEventListener("keydown", e => { if (e.key === "Escape") menus.forEach(m => m.open = false); });
+  menus.forEach(m => m.addEventListener("toggle", () => {
+    if (m.open) menus.forEach(o => { if (o !== m) o.open = false; });
+  }));
 </script>
 </body>
 </html>

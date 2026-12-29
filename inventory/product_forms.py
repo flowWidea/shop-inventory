@@ -13,7 +13,7 @@ class ProductForm(forms.ModelForm):
     class Meta:
         model = Product
         fields = ["name", "sku", "category", "unit", "reorder_level",
-                  "purchase_price", "selling_price", "image"]
+                  "purchase_price", "selling_price", "image", "purchase_price", "selling_price", "shelf_life_days", "image"]
         labels = {"sku": "SKU", "image": "Photo"}
 
     def __init__(self, *args, business, **kwargs):

@@ -53,16 +53,14 @@ def backtest(weeks):
     return round(mean(abs(p[0] - actual) for p, actual in zip(predicted, weeks[-4:])), 1)
 
 
-def reorder_plan(daily, lead_days, stock, on_order=0, service="95"):
+def reorder_plan(daily, lead_days, stock, on_order=0, service="95", cover_days=14):
     """Safety stock = z * daily std dev * sqrt(lead time)."""
     if len(daily) < MIN_DAYS or not sum(daily):
         return None
     average = mean(daily)
     safety = Z[service] * stdev(daily) * sqrt(lead_days)
     point = average * lead_days + safety
-    order = 0
-    if stock + on_order <= point:
-        order = ceil(point + average * 14 - stock - on_order)
+    order = ceil(point + average * cover_days - stock - on_order)
     return {
         "average": round(average, 1),
         "safety": ceil(safety),

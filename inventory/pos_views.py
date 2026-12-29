@@ -58,6 +58,9 @@ def sale_new(request):
     data = request.POST or None
     header = SaleHeaderForm(data)
     formset = SaleLineFormSet(data, form_kwargs={"business": business})
+    chosen = request.GET.get("product", "")
+    if data is None and chosen.isdecimal() and Product.objects.filter(pk=chosen, business=business).exists():
+        formset.forms[0].initial = {"product": int(chosen), "quantity": 1}  # opened from the product list
     error = ""
     if request.method == "POST" and header.is_valid() and formset.is_valid():
         try:

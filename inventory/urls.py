@@ -13,10 +13,11 @@ from .notification_views import notification_page
 from .report_ai_views import monthly_report
 from .whatif_views import whatif_page
 from .recommend_views import history_page
-from .about_views import about
+from .about_views import about, food_management
 
 urlpatterns = [
     path("about/", about, name="about"),
+    path("food-management/", food_management, name="food_management"),
     path("whatif/", whatif_page, name="whatif"),
     path("monthly-report/", monthly_report, name="monthly_report"),
     path("suggestions/history/", history_page, name="suggestion_history"),

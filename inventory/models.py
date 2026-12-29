@@ -66,6 +66,10 @@ class Product(models.Model):
         max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
     )
     image = models.ImageField(upload_to="products/", blank=True)
+    shelf_life_days = models.PositiveSmallIntegerField(
+        "Shelf life in days", null=True, blank=True,
+        help_text="For vegetables and other food that spoils in days. Leave blank if there is no expiry date.",
+    )
     unit = models.CharField(max_length=3, choices=Unit.choices, default=Unit.PIECE)
     
     @property

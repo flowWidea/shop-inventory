@@ -4,12 +4,12 @@
 <h1 class="h3">{{ business.name }}</h1>
 <form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3">
   <div><label class="form-label small mb-1" for="range">Period</label>
-    <select class="form-select" id="range" name="range">
+    <select class="form-select" id="range" name="range"onchange="this.form.submit()">
       <option value="7" {% if span == 7 %}selected{% endif %}>Last 7 days</option>
       <option value="30" {% if span == 30 %}selected{% endif %}>Last 30 days</option>
       <option value="90" {% if span == 90 %}selected{% endif %}>Last 90 days</option>
     </select></div>
-  <button class="btn btn-dark">Apply</button>
+  <noscript><button class="btn btn-dark">Apply</button></noscript>
 </form>
 <h2 class="h6 text-muted">Last {{ span }} days</h2>
 <div class="row g-3 mb-3">

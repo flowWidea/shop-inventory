@@ -165,7 +165,7 @@ class DashboardAndSmokeTests(TestCase):
         sale = create_sale(self.shop, self.user, [(rice, Decimal("1"), Decimal("100"))])
         order = PurchaseOrder.objects.filter(business=self.shop).first()
         plain = ["about", "alerts", "assistant", "audit_log", "business_settings", "dashboard",
-                 "expiry_list", "forecast", "import_products", "monthly_report", "notifications",
+                 "expiry_list", "food_management", "forecast", "import_products", "monthly_report", "notifications",
                  "order_create", "order_list", "product_add", "product_list", "receive_stock",
                  "record_sale", "reports", "sale_new", "sales_list", "suggestion_history",
                  "suggestions", "supplier_add", "supplier_list", "team", "whatif", "write_off"]

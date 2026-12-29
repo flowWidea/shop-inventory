@@ -475,3 +475,52 @@ html[lang="ne"] body{font-family:var(--font),"Noto Sans Devanagari","Nirmala UI"
     width: 100%;
     box-sizing: border-box;
 }
+
+
+
+/* ===== 20. Teacher feedback: beige canvas, centred layout, poster ===== */
+:root{--ss-beige:#F4ECDD;--ss-beige-deep:#E8DCC5}
+body{background:var(--ss-beige)}
+.ss-bg{background:linear-gradient(180deg,#F8F2E6 0%,#F1E7D3 100%)}
+.ss-bg::before,.ss-bg i{display:none}
+.ss-progress{background:linear-gradient(90deg,var(--ss-royal),var(--ss-peri));box-shadow:0 0 10px rgba(39,66,216,.45)}
+
+/* The blue band keeps the white-text header readable on beige */
+.ss-bar{background:linear-gradient(165deg,#0a1740 0%,#14298f 55%,#2742d8 100%);border-radius:0 0 var(--radius-xl) var(--radius-xl);box-shadow:var(--shadow-md);padding-bottom:14px}
+.ss-bar header.wrap{display:grid!important;grid-template-columns:1fr minmax(240px,460px) 1fr;align-items:center;column-gap:16px}
+.ss-bar header.wrap .brand{justify-self:start}
+.ss-bar header.wrap .search{margin:0;max-width:none;width:100%}
+.ss-bar header.wrap>a:last-child{justify-self:end}
+body.guest .ss-bar header.wrap{display:flex!important;justify-content:center}
+@media(max-width:767px){.ss-bar header.wrap{grid-template-columns:1fr;row-gap:10px;justify-items:center}.ss-bar header.wrap>a:last-child,.ss-bar header.wrap .brand{justify-self:center}}
+
+/* Few, centred menu groups */
+.nav-bar{margin-top:14px}
+.nav-bar .wrap{white-space:normal;border-radius:28px;background:rgba(16,33,100,.97)}
+.nav-bar .nav-links{overflow:visible;flex-wrap:wrap;justify-content:center;gap:6px}
+.nav-bar .more{position:relative;flex:none;display:flex}
+.nav-bar .more-menu{left:50%;right:auto;margin-left:-110px;width:220px;min-width:0;max-width:calc(100vw - 24px)}
+.nav-bar .more-menu a{white-space:normal}
+
+/* Hero stays blue so its white text is readable on beige */
+.hero-glass{text-align:center;background:linear-gradient(135deg,#14298f 0%,#2742d8 58%,#6f86ff 135%);border:1px solid rgba(255,255,255,.3)}
+
+/* Centre page headings and narrow forms */
+main.ss-main>h1,main.ss-main>.h3{text-align:center}
+main.ss-main>[class*="col-md-"],main.ss-main>[class*="col-lg-"]{margin-left:auto;margin-right:auto}
+
+/* Poster */
+.poster{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(16px,4vw,48px);align-items:center;position:relative;overflow:hidden;color:#fff;padding:clamp(24px,4vw,52px);border-radius:var(--radius-xl);background:linear-gradient(135deg,#0a1740 0%,#14298f 45%,#2742d8 100%);box-shadow:var(--shadow-lg),inset 0 1px 0 rgba(255,255,255,.3)}
+.poster-art svg{display:block;width:100%;max-width:340px;height:auto;margin:0 auto}
+.poster-body{text-align:center}
+.poster-kicker{margin:0 0 8px;font-size:.75rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#cfdcff}
+h2.poster-title{margin:0 0 18px;color:#fff;font-weight:800;font-size:clamp(1.8rem,4.6vw,3.1rem);line-height:1.1;letter-spacing:-.03em}
+.poster-points{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}
+.poster-points strong{display:block;font-size:1rem}
+.poster-points span{font-size:.92rem;color:rgba(255,255,255,.88)}
+.poster-foot{margin:0;padding-top:12px;font-size:.82rem;color:#cfdcff;border-top:1px solid rgba(255,255,255,.25)}
+@media(max-width:767px){.poster{grid-template-columns:1fr}.poster-art{order:2}}
+
+/* Food stock summary on the home page */
+.food-note{margin-bottom:24px;padding:20px 24px;border:1px solid var(--line);border-radius:var(--radius-lg);background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(244,236,221,.65));text-align:center}
+.food-note h2{margin-bottom:14px}

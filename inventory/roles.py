@@ -22,6 +22,7 @@ STAFF_PAGES = {
     "logout",
     "signup",
     "about",
+    "food_management",
 }
 ADMIN_ONLY = {"team", "audit_log", "business_settings"}
 actor = ContextVar("actor", default=None)

@@ -49,15 +49,24 @@ def on_order_quantity(product):
     ).aggregate(n=Sum(F("quantity_ordered") - F("quantity_received")))["n"]
     return float(total or 0)
 
+def cover_days(product):
+    """Days of sales an order should cover. Short-life food is never ordered beyond its shelf life."""
+    return min(14, product.shelf_life_days) if product.shelf_life_days else 14
 
 def plan_for(product, service="95"):
     """Reorder plan using the recommended supplier's delivery time."""
     ranked = rank_suppliers(product)
     lead = ranked[0]["offer"].lead_time_days if ranked else 3
+
     plan = reorder_plan(
-        daily_demand(product), lead, float(product.stock or 0),
-        on_order_quantity(product), service,
+        daily_demand(product),
+        lead,
+        float(product.stock or 0),
+        on_order_quantity(product),
+        service,
+        cover_days(product),
     )
+
     return plan, ranked, lead
 
 
