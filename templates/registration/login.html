@@ -22,10 +22,8 @@
   {% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}success{% endif %}">{{ message }}</div>{% endfor %}
 
   {% include "inventory/_poster.html" %}
-  <div class="lp-cta">
-    <a class="btn btn-dark btn-lg" href="?{% if next %}next={{ next|urlencode }}&amp;{% endif %}login=1" data-open-login data-ne="लग इन गर्नुहोस्">Log in</a>
-    <span><span data-ne="नयाँ हुनुहुन्छ?">New here?</span> <a href="{% url 'signup' %}" data-ne="खाता बनाउनुहोस्">Create an account</a></span>
-  </div>
+
+
 
   <section class="food-note" aria-labelledby="food-heading">
     <h2 id="food-heading" class="h5" data-ne="हामी खाद्य स्टक कसरी व्यवस्थापन गर्छौं">How we manage food stock</h2>
@@ -141,79 +139,153 @@
   <div class="lp-copy"><div class="wrap">&copy; {% now "Y" %} SmartStock. <span data-ne="सबै अधिकार सुरक्षित।">All rights reserved.</span></div></div>
 </footer>
 
-<script>
-(function () {
-  <!-- The log in card: hidden until someone presses Log in (or a login attempt failed) -->
-<dialog class="lp-dialog" id="login-dialog" aria-labelledby="login-title"{% if form.errors or request.GET.login %} open{% endif %}>
-  <button type="button" class="lp-dialog-close" id="login-close" aria-label="Close">&times;</button>
+<!-- Login dialog -->
+<dialog class="lp-dialog" id="login-dialog" aria-labelledby="login-title">
+  <button type="button" class="lp-dialog-close" id="login-close" aria-label="Close">
+    &times;
+  </button>
+
   <h1 class="h3 mb-3" id="login-title" data-ne="लग इन">Log in</h1>
+
   <form method="post" action="{% url 'login' %}">
     {% csrf_token %}
     {{ form.as_p }}
+
     <input type="hidden" name="next" value="{{ next }}">
-    <button class="btn btn-dark" type="submit" data-ne="लग इन">Log in</button>
+
+    <button class="btn btn-dark" type="submit" data-ne="लग इन">
+      Log in
+    </button>
   </form>
-  <p class="mt-3 mb-0"><span data-ne="नयाँ हुनुहुन्छ?">New here?</span> <a href="{% url 'signup' %}" data-ne="खाता बनाउनुहोस्">Create an account</a></p>
+
+  <p class="mt-3 mb-0">
+    <span data-ne="नयाँ हुनुहुन्छ?">New here?</span>
+    <a href="{% url 'signup' %}" data-ne="खाता बनाउनुहोस्">
+      Create an account
+    </a>
+  </p>
 </dialog>
 
 <script>
 (function () {
-  var dialog = document.getElementById("login-dialog");
+  const dialog = document.getElementById("login-dialog");
+
   function openLogin() {
-    if (dialog.open) dialog.close();        // drop the no-JavaScript fallback state
-    dialog.showModal();
-    var field = dialog.querySelector("input[name=username]");
+    if (!dialog.open) {
+      dialog.showModal();
+    }
+
+    const field = dialog.querySelector("input[name=username]");
     if (field) field.focus();
   }
-  document.querySelectorAll("[data-open-login]").forEach(function (a) {
-    a.addEventListener("click", function (e) { e.preventDefault(); openLogin(); });
+
+  document.querySelectorAll("[data-open-login]").forEach(function (link) {
+    link.addEventListener("click", function (event) {
+      event.preventDefault();
+      openLogin();
+    });
   });
-  document.getElementById("login-close").addEventListener("click", function () { dialog.close(); });
-  dialog.addEventListener("click", function (e) { if (e.target === dialog) dialog.close(); }); // click outside the card
-  if (dialog.hasAttribute("open")) openLogin();   // wrong password or ?login=1
+
+  document.getElementById("login-close").addEventListener("click", function () {
+    dialog.close();
+  });
+
+  dialog.addEventListener("click", function (event) {
+    if (event.target === dialog) {
+      dialog.close();
+    }
+  });
+
+  const params = new URLSearchParams(window.location.search);
+
+  if (params.has("login") || {{ form.errors|yesno:"true,false" }}) {
+    openLogin();
+  }
 })();
 </script>
-  var KEY = "ss_lang";
-  var box = document.getElementById("ss-lang");
 
-  /* Text that Django renders itself (form labels, login error) */
-  [["label[for=id_username]", "प्रयोगकर्ता नाम:"], ["label[for=id_password]", "पासवर्ड:"]].forEach(function (p) {
-    document.querySelectorAll(p[0]).forEach(function (el) { el.setAttribute("data-ne", p[1]); });
+<script>
+(function () {
+  const KEY = "ss_lang";
+  const box = document.getElementById("ss-lang");
+
+  if (!box) return;
+
+  [
+    ["label[for=id_username]", "प्रयोगकर्ता नाम:"],
+    ["label[for=id_password]", "पासवर्ड:"]
+  ].forEach(function (entry) {
+    document.querySelectorAll(entry[0]).forEach(function (el) {
+      el.setAttribute("data-ne", entry[1]);
+    });
   });
+
   document.querySelectorAll(".errorlist li").forEach(function (el) {
     if (el.textContent.indexOf("Please enter a correct") === 0) {
-      el.setAttribute("data-ne", "कृपया सही प्रयोगकर्ता नाम र पासवर्ड राख्नुहोस्। दुवै फिल्डमा ठूलो/सानो अक्षर फरक पर्न सक्छ।");
+      el.setAttribute(
+        "data-ne",
+        "कृपया सही प्रयोगकर्ता नाम र पासवर्ड राख्नुहोस्। दुवै फिल्डमा ठूलो/सानो अक्षर फरक पर्न सक्छ।"
+      );
     }
   });
 
   function apply(lang) {
     document.querySelectorAll("[data-ne]").forEach(function (el) {
-      if (!el.hasAttribute("data-en")) el.setAttribute("data-en", el.textContent.trim());
-      el.textContent = lang === "ne" ? el.getAttribute("data-ne") : el.getAttribute("data-en");
+      if (!el.hasAttribute("data-en")) {
+        el.setAttribute("data-en", el.textContent.trim());
+      }
+
+      el.textContent = lang === "ne"
+        ? el.getAttribute("data-ne")
+        : el.getAttribute("data-en");
     });
+
     document.documentElement.lang = lang;
-    document.getElementById("ss-lang-cur").textContent = lang === "ne" ? "NE" : "EN";
-    box.querySelectorAll("button").forEach(function (b) { b.classList.toggle("on", b.dataset.lang === lang); });
+
+    const current = document.getElementById("ss-lang-cur");
+    if (current) current.textContent = lang === "ne" ? "NE" : "EN";
+
+    box.querySelectorAll("button").forEach(function (button) {
+      button.classList.toggle("on", button.dataset.lang === lang);
+    });
+
     if (lang === "ne" && !document.getElementById("ss-ne-font")) {
-      var l = document.createElement("link");
-      l.id = "ss-ne-font"; l.rel = "stylesheet";
-      l.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap";
-      document.head.appendChild(l);
+      const link = document.createElement("link");
+      link.id = "ss-ne-font";
+      link.rel = "stylesheet";
+      link.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap";
+      document.head.appendChild(link);
     }
-    try { localStorage.setItem(KEY, lang); } catch (e) {}
+
+    try {
+      localStorage.setItem(KEY, lang);
+    } catch (e) {}
   }
 
-  box.addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-lang]");
-    if (!b) return;
-    apply(b.dataset.lang);
+  box.addEventListener("click", function (event) {
+    const button = event.target.closest("button[data-lang]");
+    if (!button) return;
+
+    apply(button.dataset.lang);
     box.removeAttribute("open");
   });
-  document.addEventListener("click", function (e) { if (!box.contains(e.target)) box.removeAttribute("open"); });
 
-  var saved = "en";
-  try { saved = localStorage.getItem(KEY) || "en"; } catch (e) {}
+  document.addEventListener("click", function (event) {
+    if (!box.contains(event.target)) {
+      box.removeAttribute("open");
+    }
+  });
+
+  let saved = "en";
+
+  try {
+    saved = localStorage.getItem(KEY) || "en";
+  } catch (e) {}
+
   apply(saved === "ne" ? "ne" : "en");
 })();
 </script>
+
 {% endblock %}
+
+

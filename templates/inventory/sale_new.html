@@ -11,14 +11,12 @@
       <div class="row g-2 mb-1 small text-muted d-none d-md-flex">
         <div class="col-md-5">Product</div><div class="col-md-2">Quantity</div><div class="col-md-2">Price (Rs)</div><div class="col-md-3 text-end">Amount</div>
       </div>
-      {% for row in formset %}
-        <div class="row g-2 mb-2 line align-items-start">
-          <div class="col-md-5">{{ row.product }}{{ row.product.errors }}<div class="small mt-1 stock-hint"></div></div>
-          <div class="col-md-2">{{ row.quantity }}{{ row.quantity.errors }}</div>
-          <div class="col-md-2">{{ row.unit_price }}{{ row.unit_price.errors }}</div>
-          <div class="col-md-3 text-md-end fw-semibold pt-md-2 line-total">&nbsp;</div>
-        </div>
-      {% endfor %}
+            <div id="lines">
+        {% for row in formset %}{% include "inventory/_sale_line.html" %}{% endfor %}
+      </div>
+      <template id="line-template">{% include "inventory/_sale_line.html" with row=formset.empty_form %}</template>
+      <button type="button" class="btn btn-outline-dark btn-sm mt-1" id="add-line"><i class="bi bi-plus-lg"></i> Add another product</button>
+      <div class="small text-muted mt-2">Leave the price blank to use the saved price.</div>
       <div class="small text-muted mt-2">Leave the price blank to use the saved price.</div>
     </div>
 
@@ -60,97 +58,233 @@ const prices = JSON.parse(document.getElementById("prices").textContent);
 const stock = JSON.parse(document.getElementById("stock").textContent);
 const VAT = {{ vat_rate }};
 const form = document.getElementById("sale-form");
-const lines = [...document.querySelectorAll(".line")];
+
+const getLines = () => [...form.querySelectorAll(".line")];
+
 const $ = id => document.getElementById(id);
-const money = n => "Rs " + n.toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const money = n => "Rs " + n.toLocaleString("en-IN", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const pick = name => document.querySelector("[name=" + name + "]:checked");
 const sale = {subtotal: 0, typed: 0, isPercent: false};
 
 function calc() {
   let subtotal = 0;
-  lines.forEach(line => {
+
+  getLines().forEach(line => {
     const product = line.querySelector("select");
     const qty = line.querySelector('input[name$="quantity"]');
     const price = line.querySelector('input[name$="unit_price"]');
+
     const saved = prices[product.value] || 0;
-    price.placeholder = product.value && saved > 0 ? saved.toFixed(2) : "";
+
+    price.placeholder = product.value && saved > 0
+      ? saved.toFixed(2)
+      : "";
+
     const unit = price.value !== "" ? Number(price.value) : saved;
     const amount = (Number(qty.value) || 0) * unit;
-    subtotal += amount;
-    line.querySelector(".line-total").textContent = amount > 0 ? money(r2(amount)) : "\u00a0";
 
-    const hint = line.querySelector(".stock-hint"), info = stock[product.value];
-    if (!info) { hint.textContent = ""; return; }
+    subtotal += amount;
+
+    line.querySelector(".line-total").textContent =
+      amount > 0 ? money(r2(amount)) : "\u00a0";
+
+    const hint = line.querySelector(".stock-hint");
+    const info = stock[product.value];
+
+    if (!info) {
+      hint.textContent = "";
+      return;
+    }
+
     const over = (Number(qty.value) || 0) > info.qty;
-    hint.textContent = over ? "Only " + info.qty + " " + info.unit + " in stock" : info.qty + " " + info.unit + " in stock";
-    hint.className = "small mt-1 stock-hint " + (over ? "text-danger" : "text-muted");
+
+    hint.textContent = over
+      ? "Only " + info.qty + " " + info.unit + " in stock"
+      : info.qty + " " + info.unit + " in stock";
+
+    hint.className = "small mt-1 stock-hint " +
+      (over ? "text-danger" : "text-muted");
   });
+
   subtotal = r2(subtotal);
+
   const typed = Number(document.querySelector("[name=discount]").value) || 0;
   const isPercent = (pick("discount_type") || {}).value === "percent";
-  let discount = isPercent ? r2(subtotal * typed / 100) : typed;
+
+  let discount = isPercent
+    ? r2(subtotal * typed / 100)
+    : typed;
+
   Object.assign(sale, {subtotal, typed, isPercent});
+
   discount = Math.max(0, Math.min(discount, subtotal));
+
   const vat = r2((subtotal - discount) * VAT / 100);
   const total = r2(subtotal - discount + vat);
+
   $("sum-subtotal").textContent = money(subtotal);
   $("sum-discount").textContent = "- " + money(discount);
   $("sum-vat").textContent = money(vat);
   $("sum-total").textContent = money(total);
 
   const cash = (pick("payment_method") || {}).value === "CASH";
+
   $("cash-box").hidden = !cash;
+
   const received = Number($("received").value) || 0;
-  $("sum-change").textContent = money(received > total ? r2(received - total) : 0);
+
+  $("sum-change").textContent = money(
+    received > total ? r2(received - total) : 0
+  );
 }
-form.querySelectorAll("input, select").forEach(e => { e.addEventListener("input", calc); e.addEventListener("change", calc); });
+
+// Event delegation also handles dynamically added rows.
+form.addEventListener("input", calc);
+form.addEventListener("change", calc);
 
 /* Coming from the product list: ?product=ID&quantity=N fills the first row */
-const params = new URLSearchParams(location.search), wanted = params.get("product");
-const first = lines[0] && lines[0].querySelector("select");
-if (wanted && first && !first.value && [...first.options].some(o => o.value === wanted)) {
+const params = new URLSearchParams(location.search);
+const wanted = params.get("product");
+
+const firstRow = getLines()[0];
+const first = firstRow && firstRow.querySelector("select");
+
+if (
+  wanted &&
+  first &&
+  !first.value &&
+  [...first.options].some(o => o.value === wanted)
+) {
   first.value = wanted;
+
   const n = Number(params.get("quantity"));
-  if (n > 0) lines[0].querySelector('input[name$="quantity"]').value = n;
+
+  if (n > 0) {
+    firstRow.querySelector('input[name$="quantity"]').value = n;
+  }
+
   history.replaceState(null, "", location.pathname);
 }
+
 calc();
 
 /* A row needs a product and a quantity; a blank price uses the saved price. */
-SSGuard.attach(form, {
-  rows: ".line",
+const guard = SSGuard.attach(form, {
+  rows: ".line:not(.d-none)",
   requireRow: true,
   emptyMessage: "Add at least one product to continue.",
+
   validateRow(row, index, ctx) {
     const p = row.querySelector("select");
     const q = row.querySelector('input[name$="quantity"]');
     const pr = row.querySelector('input[name$="unit_price"]');
-    if (!p.value && SSGuard.isBlank(q) && SSGuard.isBlank(pr)) return {blank: true, errors: []};
+
+    if (!p.value && SSGuard.isBlank(q) && SSGuard.isBlank(pr)) {
+      return {blank: true, errors: []};
+    }
+
     const errs = [];
     ctx.seen = ctx.seen || {};
-    if (!p.value) errs.push({el: p, msg: "Select a product."});
-    else if (ctx.seen[p.value]) errs.push({el: p, msg: "Already on row " + ctx.seen[p.value] + ". Use one row per product."});
-    else ctx.seen[p.value] = index + 1;
-    const qm = SSGuard.checkNumber(q, {required: true, gt: 0, label: "a quantity"});
-    if (qm) errs.push({el: q, msg: qm});
-    else if (p.value && stock[p.value] && Number(q.value) > stock[p.value].qty) {
-      errs.push({el: q, msg: "Only " + stock[p.value].qty + " " + stock[p.value].unit + " in stock."});
+
+    if (!p.value) {
+      errs.push({el: p, msg: "Select a product."});
+    } else if (ctx.seen[p.value]) {
+      errs.push({
+        el: p,
+        msg: "Already on row " + ctx.seen[p.value] +
+             ". Use one row per product."
+      });
+    } else {
+      ctx.seen[p.value] = index + 1;
     }
-    const pm = SSGuard.checkNumber(pr, {gt: 0, label: "a price"});
-    if (pm) errs.push({el: pr, msg: pm});
-    else if (SSGuard.isBlank(pr) && p.value && !(prices[p.value] > 0)) {
-      errs.push({el: pr, msg: "This product has no saved price. Enter a price."});
+
+    const qm = SSGuard.checkNumber(q, {
+      required: true,
+      gt: 0,
+      label: "a quantity"
+    });
+
+    if (qm) {
+      errs.push({el: q, msg: qm});
+    } else if (
+      p.value &&
+      stock[p.value] &&
+      Number(q.value) > stock[p.value].qty
+    ) {
+      errs.push({
+        el: q,
+        msg: "Only " + stock[p.value].qty +
+             " " + stock[p.value].unit + " in stock."
+      });
     }
+
+    const pm = SSGuard.checkNumber(pr, {
+      gt: 0,
+      label: "a price"
+    });
+
+    if (pm) {
+      errs.push({el: pr, msg: pm});
+    } else if (
+      SSGuard.isBlank(pr) &&
+      p.value &&
+      !(prices[p.value] > 0)
+    ) {
+      errs.push({
+        el: pr,
+        msg: "This product has no saved price. Enter a price."
+      });
+    }
+
     return {blank: false, errors: errs};
   },
+
   validateForm() {
     const d = form.querySelector("[name=discount]");
-    const m = SSGuard.checkNumber(d, {min: 0, label: "a discount"});
-    if (m) return [{el: d, msg: m}];
-    if (sale.isPercent && sale.typed > 100) return [{el: d, msg: "A percentage discount cannot be more than 100."}];
-    if (!sale.isPercent && sale.typed > sale.subtotal) return [{el: d, msg: "The discount cannot be more than the subtotal."}];
+
+    const m = SSGuard.checkNumber(d, {
+      min: 0,
+      label: "a discount"
+    });
+
+    if (m) {
+      return [{el: d, msg: m}];
+    }
+
+    if (sale.isPercent && sale.typed > 100) {
+      return [{
+        el: d,
+        msg: "A percentage discount cannot be more than 100."
+      }];
+    }
+
+    if (!sale.isPercent && sale.typed > sale.subtotal) {
+      return [{
+        el: d,
+        msg: "The discount cannot be more than the subtotal."
+      }];
+    }
+
     return [];
+  }
+});
+
+// Enable adding and removing sale rows.
+SSRows.init({
+  form,
+  list: "#lines",
+  template: "#line-template",
+  addButton: "#add-line",
+  row: ".line",
+  prefix: "form",
+
+  onChange() {
+    calc();
+    guard.run();
   }
 });
 </script>

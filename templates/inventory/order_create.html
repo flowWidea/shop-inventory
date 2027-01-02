@@ -23,24 +23,12 @@
     Fill only the rows you need. Leave unit cost blank to use the supplier's saved price.
   </p>
 
-  {% for row in formset %}
-    <div class="row g-2 mb-2 line">
-      <div class="col-md-5">
-        {{ row.product }}
-        {{ row.product.errors }}
-      </div>
-
-      <div class="col-md-3">
-        {{ row.quantity }}
-        {{ row.quantity.errors }}
-      </div>
-
-      <div class="col-md-3">
-        {{ row.unit_cost }}
-        {{ row.unit_cost.errors }}
-      </div>
-    </div>
-  {% endfor %}
+    <div id="lines">
+    {% for row in formset %}{% include "inventory/_order_line.html" %}{% endfor %}
+  </div>
+  <template id="line-template">{% include "inventory/_order_line.html" with row=formset.empty_form %}</template>
+  <button type="button" class="btn btn-outline-dark btn-sm mb-2" id="add-line"><i class="bi bi-plus-lg"></i> Add another product</button>
+  <p class="small text-muted">Columns: product, quantity, unit cost (Rs).</p>
 
   <p class="small text-muted">
     Columns: product, quantity, unit cost (Rs).
@@ -58,8 +46,8 @@ const orderForm = document.getElementById("order-form");
 
 const supplier = orderForm.querySelector("select[name=supplier]");
 
-SSGuard.attach(orderForm, {
-  rows: ".line",
+const guard = SSGuard.attach(orderForm, {
+  rows: ".line:not(.d-none)",
   requireRow: true,
   emptyMessage: "Add at least one product to continue.",
 
@@ -124,6 +112,9 @@ SSGuard.attach(orderForm, {
       : [{el: supplier, msg: "Choose a supplier."}];
   }
 });
+
+SSRows.init({form: orderForm, list: "#lines", template: "#line-template", addButton: "#add-line", row: ".line", prefix: "form",
+             onChange() { guard.run(); }});
 </script>
 
 {% endblock %}

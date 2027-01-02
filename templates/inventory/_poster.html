@@ -25,6 +25,25 @@
       <li><strong data-ne="कम बर्बाद">Waste less</strong><span data-ne="सबैभन्दा पुरानो र चाँडो म्याद सकिने सामान पहिले बिक्री हुन्छ।">Oldest and soonest-to-expire stock is sold first.</span></li>
       <li><strong data-ne="बुद्धिमानीसाथ किन्नुहोस्">Buy wisely</strong><span data-ne="आपूर्तिकर्ताहरूलाई मूल्य, डेलिभरी र गुणस्तरका आधारमा अंक दिइन्छ।">Suppliers are scored on price, delivery and quality.</span></li>
     </ul>
-    <p class="poster-foot" data-ne="दिगो विकास लक्ष्य ८ लाई समर्थन: सम्मानजनक काम र आर्थिक वृद्धि">Supports SDG 8: Decent Work and Economic Growth</p>
+        <p class="poster-foot" data-ne="दिगो विकास लक्ष्य ८ लाई समर्थन: सम्मानजनक काम र आर्थिक वृद्धि">
+      Supports SDG 8: Decent Work and Economic Growth
+    </p>
   </div>
+
+  <!-- Create account link inside the blue poster -->
+  <div class="poster-signup">
+  <a class="btn btn-light btn-sm"
+     href="?{% if next %}next={{ next|urlencode }}&amp;{% endif %}login=1"
+     data-open-login
+     data-ne="लग इन">
+    Log in
+  </a>
+
+  <span data-ne="नयाँ हुनुहुन्छ?">New here?</span>
+
+  <a href="{% url 'signup' %}" data-ne="खाता बनाउनुहोस्">
+    Create an account
+  </a>
+</div>
+
 </section>

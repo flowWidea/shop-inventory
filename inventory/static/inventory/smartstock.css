@@ -566,3 +566,31 @@ body.guest .lp-cta .btn{width:auto;padding:.7rem 2rem;border-radius:999px;font-w
 .ss-combo-empty{padding:12px;color:var(--muted);font-size:.9rem;text-align:center}
 .guard-summary{margin-top:8px;min-height:1.3em;font-weight:600}
 .guard-error{margin-top:4px}
+
+
+/* 18. Create account link inside the SmartStock poster */
+.poster-signup {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding-top: 18px;
+    margin-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+}
+
+.poster-signup a {
+    color: #fff;
+    font-weight: 700;
+    margin-left: 6px;
+    text-decoration: underline;
+}
+
+.poster-signup a:hover {
+    color: #cfdcff;
+}
+
+
+/* 19. Rows that can be added or cleared (formrows.js) ---------------------- */
+.line-clear{border:0;background:rgba(39,66,216,.08);color:var(--muted);width:32px;height:32px;border-radius:50%;font-size:1.2rem;line-height:1;flex:none}
+.line-clear:hover{background:#fdecea;color:#b42318}
+.line-clear:focus-visible{outline:3px solid var(--ss-peri)}

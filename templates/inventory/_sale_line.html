@@ -1,0 +1,9 @@
+<div class="row g-2 mb-2 line align-items-start">
+  <div class="col-md-5">{{ row.product }}{{ row.product.errors }}<div class="small mt-1 stock-hint"></div></div>
+  <div class="col-md-2">{{ row.quantity }}{{ row.quantity.errors }}</div>
+  <div class="col-md-2">{{ row.unit_price }}{{ row.unit_price.errors }}</div>
+  <div class="col-md-3 d-flex justify-content-md-end align-items-center gap-2 pt-md-1">
+    <span class="fw-semibold line-total">&nbsp;</span>
+    <button type="button" class="line-clear" data-clear-row aria-label="Clear this row" title="Clear this row">&times;</button>
+  </div>
+</div>
