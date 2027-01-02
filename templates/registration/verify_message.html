@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="col-md-6 col-lg-5">
+  <h1 class="h3 mb-3">{{ title }}</h1>
+  <p>{{ message }}</p>
+  {% if resend %}<p><a href="{% url 'resend_verification' %}">Send me a new verification link</a></p>{% endif %}
+  <p><a href="{% url 'login' %}">Go to log in</a></p>
+</div>
+{% endblock %}

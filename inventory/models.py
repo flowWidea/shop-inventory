@@ -33,6 +33,7 @@ class Supplier(models.Model):
         max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
     )
     payment_terms = models.CharField(max_length=60, blank=True)
+    email = models.EmailField(blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -329,6 +330,15 @@ class BusinessSettings(models.Model):
         "Email address for alerts", blank=True,
         help_text="New notices are emailed here. If left empty, the owner account's email is used.",
     )
+    
+    notify_received = models.BooleanField("Goods received notices", default=True)
+    notify_back_in_stock = models.BooleanField("Back in stock notices", default=True)
+    email_daily_summary = models.BooleanField("Email a daily stock summary", default=False)
+    email_weekly_valuation = models.BooleanField("Email a weekly inventory valuation report", default=False)
+    email_orders_to_suppliers = models.BooleanField(
+        "Email new purchase orders to suppliers", default=False,
+        help_text="Only suppliers that have an email address saved are emailed.",
+    )
 
     class Meta:
         verbose_name_plural = "business settings"
@@ -366,6 +376,8 @@ class Notification(models.Model):
     read_at = models.DateTimeField(null=True, blank=True)
     email_status = models.CharField(max_length=10, blank=True)  # "", "sent" or "failed"
     email_attempts = models.PositiveSmallIntegerField(default=0)
+    subject = models.CharField(max_length=160, blank=True)  # email subject for this notice
+    group = models.CharField(max_length=80, blank=True)  # for example the product category
 
     class Meta:
         ordering = ["-created_at", "-pk"]
@@ -413,3 +425,17 @@ class AiCall(models.Model):
 
     business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="ai_calls")
     created_at = models.DateTimeField(default=timezone.now)
+    
+    
+    
+class EmailLog(models.Model):
+    """Remembers which once-a-day or once-a-week emails were sent, so none is sent twice."""
+
+    business = models.ForeignKey(Business, on_delete=models.CASCADE, related_name="email_logs")
+    key = models.CharField(max_length=80)
+    sent_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["business", "key"], name="unique_email_log_key")
+        ]

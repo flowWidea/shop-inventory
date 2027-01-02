@@ -5,12 +5,15 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
 from inventory.signup_views import signup
+from inventory.verification import resend_verification, verify_email
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("login/", auth_views.LoginView.as_view(redirect_authenticated_user=True), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("signup/", signup, name="signup"),
+    path("verify/resend/", resend_verification, name="resend_verification"),
+    path("verify/<str:token>/", verify_email, name="verify_email"),
     path("", include("inventory.urls")),
 ]
 

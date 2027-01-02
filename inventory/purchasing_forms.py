@@ -16,7 +16,7 @@ def add_bootstrap(form):
 class SupplierForm(forms.ModelForm):
     class Meta:
         model = Supplier
-        fields = ["name", "phone", "address", "pan_vat", "min_order_qty", "payment_terms"]
+        fields = ["name", "phone", "email", "address", "pan_vat", "min_order_qty", "payment_terms"]
 
     def __init__(self, *args, business, **kwargs):
         super().__init__(*args, **kwargs)

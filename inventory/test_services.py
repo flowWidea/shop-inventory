@@ -76,7 +76,8 @@ class EmailTests(TestCase):
         (message,) = mail.outbox
 
         self.assertEqual(message.to, ["shop@example.com"])
-        self.assertIn("Shop", message.subject)
+        self.assertEqual(message.subject, "Low stock alert: Rice — 5 remaining")
+        self.assertIn("Shop", message.body)
         self.assertIn("Rice", message.body)
 
         html, kind = message.alternatives[0]

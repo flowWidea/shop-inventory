@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from .models import (GoodsReceipt, GoodsReceiptItem, PurchaseOrder, PurchaseOrderItem,
                      SupplierProduct)
+from .email_reports import notify_supplier
 from .services import receive_stock
 
 DEFAULT_LEAD_DAYS = 3
@@ -37,6 +38,8 @@ def create_order(business, supplier, lines):
             quantity_ordered=quantity,
             unit_cost=unit_cost,
         )
+        # Email the supplier only after the order is safely saved.
+    transaction.on_commit(lambda: notify_supplier(order.pk))
     return order
 
 

@@ -22,6 +22,10 @@ EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=not EMAIL_USE_SSL, cast=bool)  #
 EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
 EMAIL_TIMEOUT = 15
+# Set REQUIRE_EMAIL_VERIFICATION=True in .env to make new users confirm their email
+# address before they can log in. Email sending must be set up first.
+REQUIRE_EMAIL_VERIFICATION = config("REQUIRE_EMAIL_VERIFICATION", default=False, cast=bool)
+EMAIL_VERIFICATION_MAX_AGE = 60 * 60 * 24 * 3  # a verification link works for 3 days
 DEFAULT_FROM_EMAIL = config("DEFAULT_FROM_EMAIL", default="") or (
     f"SmartStock <{EMAIL_HOST_USER}>" if EMAIL_HOST_USER else "SmartStock <noreply@localhost>"
 )
@@ -131,5 +135,13 @@ CELERY_BEAT_SCHEDULE = {
     "retry-email-through-the-day": {  # failed emails are retried; this is safe to repeat
         "task": "inventory.tasks.check_all_alerts",
         "schedule": crontab(hour="12,16,20", minute=0),
+    },
+        "daily-stock-summary": {  # sent once a day; later runs only retry a failed send
+        "task": "inventory.tasks.send_daily_summaries",
+        "schedule": crontab(hour="8,12,16,20", minute=15),
+    },
+    "weekly-valuation-report": {  # Mondays; later runs only retry a failed send
+        "task": "inventory.tasks.send_weekly_valuations",
+        "schedule": crontab(day_of_week=1, hour="8,12,16,20", minute=30),
     },
 }

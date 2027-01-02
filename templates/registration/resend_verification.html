@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Send a new verification link{% endblock %}
+
+{% block content %}
+<div class="col-md-6 col-lg-5">
+  <h1 class="h3 mb-3">Send a new verification link</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label" for="id_email">Email address used at sign up</label>
+      <input class="form-control" type="email" name="email" id="id_email" required>
+    </div>
+    <button class="btn btn-dark" type="submit">Send link</button>
+  </form>
+</div>
+{% endblock %}
