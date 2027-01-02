@@ -4,24 +4,126 @@
 
 {% block content %}
 <h1 class="h3 mb-3">New purchase order</h1>
-{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-<form method="post" novalidate>
+
+{% if error %}
+<div class="alert alert-danger">{{ error }}</div>
+{% endif %}
+
+<form method="post" id="order-form" novalidate>
   {% csrf_token %}
   {{ formset.management_form }}
+
   <div class="mb-3 col-md-6">
     <label class="form-label" for="{{ form.supplier.id_for_label }}">Supplier</label>
     {{ form.supplier }}
     {{ form.supplier.errors }}
   </div>
-  <p class="text-muted">Fill only the rows you need. Leave unit cost blank to use the supplier's saved price.</p>
+
+  <p class="text-muted">
+    Fill only the rows you need. Leave unit cost blank to use the supplier's saved price.
+  </p>
+
   {% for row in formset %}
-    <div class="row g-2 mb-2">
-      <div class="col-md-5">{{ row.product }}{{ row.product.errors }}</div>
-      <div class="col-md-3">{{ row.quantity }}{{ row.quantity.errors }}</div>
-      <div class="col-md-3">{{ row.unit_cost }}{{ row.unit_cost.errors }}</div>
+    <div class="row g-2 mb-2 line">
+      <div class="col-md-5">
+        {{ row.product }}
+        {{ row.product.errors }}
+      </div>
+
+      <div class="col-md-3">
+        {{ row.quantity }}
+        {{ row.quantity.errors }}
+      </div>
+
+      <div class="col-md-3">
+        {{ row.unit_cost }}
+        {{ row.unit_cost.errors }}
+      </div>
     </div>
   {% endfor %}
-  <p class="small text-muted">Columns: product, quantity, unit cost (Rs).</p>
+
+  <p class="small text-muted">
+    Columns: product, quantity, unit cost (Rs).
+  </p>
+
   <button class="btn btn-dark" type="submit">Create order</button>
 </form>
+
+{{ saved|json_script:"saved" }}
+
+<script>
+const saved = JSON.parse(document.getElementById("saved").textContent);
+
+const orderForm = document.getElementById("order-form");
+
+const supplier = orderForm.querySelector("select[name=supplier]");
+
+SSGuard.attach(orderForm, {
+  rows: ".line",
+  requireRow: true,
+  emptyMessage: "Add at least one product to continue.",
+
+  validateRow(row, index, ctx) {
+    const p = row.querySelector("select");
+    const q = row.querySelector('input[name$="quantity"]');
+    const c = row.querySelector('input[name$="unit_cost"]');
+
+    if (!p.value && SSGuard.isBlank(q) && SSGuard.isBlank(c)) {
+      return {blank: true, errors: []};
+    }
+
+    const errs = [];
+    ctx.seen = ctx.seen || {};
+
+    if (!p.value) {
+      errs.push({el: p, msg: "Select a product."});
+    } else if (ctx.seen[p.value]) {
+      errs.push({
+        el: p,
+        msg: "Already on row " + ctx.seen[p.value] + ". Use one row per product."
+      });
+    } else {
+      ctx.seen[p.value] = index + 1;
+    }
+
+    const qm = SSGuard.checkNumber(q, {
+      required: true,
+      gt: 0,
+      label: "a quantity"
+    });
+
+    if (qm) {
+      errs.push({el: q, msg: qm});
+    }
+
+    const cm = SSGuard.checkNumber(c, {
+      gt: 0,
+      label: "a unit cost"
+    });
+
+    if (cm) {
+      errs.push({el: c, msg: cm});
+    } else if (
+      SSGuard.isBlank(c) &&
+      p.value &&
+      supplier.value &&
+      !((saved[supplier.value] || {})[p.value] > 0)
+    ) {
+      errs.push({
+        el: c,
+        msg: "This supplier has no saved price for this product. Enter a unit cost."
+      });
+    }
+
+    return {blank: false, errors: errs};
+  },
+
+  validateForm() {
+    return supplier.value
+      ? []
+      : [{el: supplier, msg: "Choose a supplier."}];
+  }
+});
+</script>
+
 {% endblock %}

@@ -4,6 +4,7 @@ from django import forms
 from django.utils import timezone
 
 from .models import Product, Supplier
+from .choice_widgets import ProductSelect, SupplierSelect
 
 
 def add_bootstrap(form):
@@ -33,43 +34,83 @@ class SupplierForm(forms.ModelForm):
 
 
 class PriceForm(forms.Form):
-    product = forms.ModelChoiceField(queryset=Product.objects.none())
-    price = forms.DecimalField(
-        label="Price per unit (Rs)", max_digits=10, decimal_places=2, min_value=0
+    product = forms.ModelChoiceField(
+        queryset=Product.objects.none(),
+        widget=ProductSelect()
     )
+
+    price = forms.DecimalField(
+        label="Price per unit (Rs)",
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.01")
+    )
+
     lead_time_days = forms.IntegerField(
-        label="Delivery time (days)", min_value=0, max_value=365, initial=3
+        label="Delivery time (days)",
+        min_value=0,
+        required=False,
+        initial=3
     )
 
     def __init__(self, *args, business, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["product"].queryset = Product.objects.filter(business=business)
+
+        self.fields["product"].queryset = Product.objects.filter(
+            business=business
+        )
+
         add_bootstrap(self)
+
+    def clean_lead_time_days(self):
+        days = self.cleaned_data["lead_time_days"]
+        return 3 if days is None else days
 
 
 class OrderForm(forms.Form):
-    supplier = forms.ModelChoiceField(queryset=Supplier.objects.none())
+    supplier = forms.ModelChoiceField(
+        queryset=Supplier.objects.none(),
+        widget=SupplierSelect()
+    )
 
     def __init__(self, *args, business, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["supplier"].queryset = Supplier.objects.filter(business=business)
+
+        self.fields["supplier"].queryset = Supplier.objects.filter(
+            business=business
+        )
+
         add_bootstrap(self)
+
 
 
 class OrderLineForm(forms.Form):
-    product = forms.ModelChoiceField(queryset=Product.objects.none())
-    quantity = forms.DecimalField(
-        max_digits=10, decimal_places=2, min_value=Decimal("0.01")
+    product = forms.ModelChoiceField(
+        queryset=Product.objects.none(),
+        widget=ProductSelect(group="lines")
     )
+
+    quantity = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.01")
+    )
+
     unit_cost = forms.DecimalField(
-        max_digits=10, decimal_places=2, min_value=0, required=False
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        required=False
     )
 
     def __init__(self, *args, business, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["product"].queryset = Product.objects.filter(business=business)
-        add_bootstrap(self)
 
+        self.fields["product"].queryset = Product.objects.filter(
+            business=business
+        )
+
+        add_bootstrap(self)
 
 OrderLineFormSet = forms.formset_factory(OrderLineForm, extra=5)
 

@@ -4,11 +4,14 @@ from django import forms
 from django.utils import timezone
 from .models import StockBatch, StockMovement
 from .models import Product, Supplier
+from .choice_widgets import BatchSelect, ProductSelect, SupplierSelect   
 
 
 class ReceiveStockForm(forms.Form):
-    product = forms.ModelChoiceField(queryset=Product.objects.none())
-    supplier = forms.ModelChoiceField(queryset=Supplier.objects.none(), required=False)
+    product = forms.ModelChoiceField(queryset=Product.objects.none(), widget=ProductSelect())
+    supplier = forms.ModelChoiceField(
+        queryset=Supplier.objects.none(), required=False, widget=SupplierSelect()
+    )
     quantity = forms.DecimalField(
         max_digits=10, decimal_places=2, min_value=Decimal("0.01")
     )
@@ -56,7 +59,7 @@ class BatchChoiceField(forms.ModelChoiceField):
 
 
 class WriteOffForm(forms.Form):
-    batch = BatchChoiceField(queryset=StockBatch.objects.none())
+    batch = BatchChoiceField(queryset=StockBatch.objects.none(), widget=BatchSelect())
     quantity = forms.DecimalField(
         max_digits=10, decimal_places=2, min_value=Decimal("0.01")
     )

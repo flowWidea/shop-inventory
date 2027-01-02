@@ -121,20 +121,35 @@ def order_create(request, business):
     form = OrderForm(data, business=business)
     formset = OrderLineFormSet(data, form_kwargs={"business": business})
     error = ""
+
     if request.method == "POST" and form.is_valid() and formset.is_valid():
         supplier = form.cleaned_data["supplier"]
+
         try:
             lines = build_lines(formset, supplier)
             order = create_order(business, supplier, lines)
+
         except ValueError as problem:
             error = str(problem)
+
         else:
             messages.success(request, f"Order #{order.pk} created.")
             return redirect("order_detail", pk=order.pk)
+
+    saved = {}
+
+    for sp in SupplierProduct.objects.filter(supplier__business=business):
+        saved.setdefault(sp.supplier_id, {})[sp.product_id] = float(sp.price)
+
     return render(
         request,
         "inventory/order_create.html",
-        {"form": form, "formset": formset, "error": error},
+        {
+            "form": form,
+            "formset": formset,
+            "error": error,
+            "saved": saved,
+        },
     )
 
 

@@ -1,18 +1,9 @@
 {% extends "base.html" %}
-{% block banner %}<div class="banner"><div class="wrap">{% include "inventory/_poster.html" %}</div></div>{% endblock %}
+{% block title %}{% if business %}{{ business.name }}{% else %}Home{% endif %} · SmartStock{% endblock %}
 {% block content %}
 {% if not business %}
   <p>No shop is linked to this account yet. Add one in the <a href="{% url 'admin:index' %}">admin panel</a>.</p>
 {% else %}
-<section class="food-note" aria-labelledby="food-heading">
-  <h2 id="food-heading" class="h5">How we manage food stock</h2>
-  <div class="row g-3">
-    <div class="col-md-4"><strong>Food with no expiry date</strong><p class="mb-0">Rice, lentils, flour and sugar are tracked delivery by delivery and sold oldest first (FIFO).</p></div>
-    <div class="col-md-4"><strong>Food that spoils in days</strong><p class="mb-0">Vegetables get a shelf life in days, so every delivery has a use-by date and the soonest is sold first.</p></div>
-    <div class="col-md-4"><strong>Daily checks and spoilage records</strong><p class="mb-0">A daily check flags low and expiring stock. Spoiled items are written off with a reason, so losses are visible.</p></div>
-  </div>
-  <p class="mt-3 mb-0"><a href="{% url 'food_management' %}">Read the full approach</a></p>
-</section>
 <div class="row g-4">
   <aside class="col-md-3" aria-label="Filters">
     <details class="filter" open><summary>Category <i class="bi bi-chevron-down"></i></summary><div data-group="category"></div></details>

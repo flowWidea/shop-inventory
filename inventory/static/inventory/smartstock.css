@@ -407,7 +407,7 @@ html{scroll-behavior:smooth}
 html[lang="ne"] body{font-family:var(--font),"Noto Sans Devanagari","Nirmala UI",sans-serif}
 .brand i svg{width:24px;height:24px;display:block}
 
-.ss-lang{position:fixed;top:14px;right:16px;z-index:120}
+.ss-lang{position:relative;z-index:120}
 .ss-lang>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;
   color:#fff;font-size:.85rem;font-weight:600;background:var(--glass-dark);border:1px solid rgba(255,255,255,.28);backdrop-filter:var(--blur)}
 .ss-lang>summary::-webkit-details-marker{display:none}
@@ -419,8 +419,8 @@ html[lang="ne"] body{font-family:var(--font),"Noto Sans Devanagari","Nirmala UI"
 
 .lp{position:relative;z-index:1;max-width:1108px;margin:0 auto 72px;padding:0 16px}
 .lp-head{text-align:center;margin:8px 0 30px}
-.lp-head h2{color:#fff;font-weight:300;letter-spacing:-.03em;font-size:clamp(1.6rem,4vw,2.3rem);margin:0 0 8px}
-.lp-head p{color:rgba(255,255,255,.85);max-width:620px;margin:0 auto;font-weight:500}
+.lp-head h2{color:var(--ink);font-weight:300;letter-spacing:-.03em;font-size:clamp(1.6rem,4vw,2.3rem);margin:0 0 8px}
+.lp-head p{color:var(--muted);max-width:620px;margin:0 auto;font-weight:500}
 .lp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
 .lp-card{padding:1.4rem;border-radius:var(--radius-lg);background:var(--glass);backdrop-filter:var(--blur);
   border:1px solid var(--glass-edge);box-shadow:var(--shadow-md);transition:transform .3s var(--ease),box-shadow .3s var(--ease)}
@@ -524,3 +524,45 @@ h2.poster-title{margin:0 0 18px;color:#fff;font-weight:800;font-size:clamp(1.8re
 /* Food stock summary on the home page */
 .food-note{margin-bottom:24px;padding:20px 24px;border:1px solid var(--line);border-radius:var(--radius-lg);background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(244,236,221,.65));text-align:center}
 .food-note h2{margin-bottom:14px}
+
+
+/* 16. Pre-login landing page ---------------------------------------------- */
+.lp-main{padding-top:28px;padding-bottom:8px}
+.lp-main .poster{margin-bottom:0}
+.lp-cta{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:center;margin:22px 0 28px}
+body.guest .lp-cta .btn{width:auto;padding:.7rem 2rem;border-radius:999px;font-weight:700}
+.util .ss-login-btn{border-radius:999px;font-weight:700;background:#fff;color:var(--ss-royal-deep);opacity:1;padding:.3rem 1.1rem;border:0}
+.util .ss-login-btn:hover{background:var(--ss-ice);color:var(--ss-royal-deep)}
+.lp-dialog{border:1px solid var(--glass-edge);border-radius:var(--radius-xl);padding:clamp(24px,5vw,40px);width:min(92vw,440px);
+  background:rgba(255,255,255,.98);color:var(--ink);box-shadow:var(--shadow-lg)}
+.lp-dialog::backdrop{background:rgba(10,23,64,.6);backdrop-filter:blur(4px)}
+.lp-dialog-close{position:absolute;top:10px;right:14px;border:0;background:none;font-size:1.8rem;line-height:1;color:var(--muted);padding:4px 8px;border-radius:10px}
+.lp-dialog-close:hover{color:var(--ink);background:rgba(39,66,216,.08)}
+.lp-dialog form p{margin-bottom:1rem}
+.lp-dialog form label{display:block;font-weight:600;margin-bottom:4px}
+.lp-dialog form input:not([type=hidden]){width:100%;padding:.65rem .9rem;border:1px solid var(--line);border-radius:var(--radius-md);background:#fff}
+.lp-dialog form input:focus{outline:3px solid var(--ss-peri);outline-offset:1px}
+.lp-dialog .btn-dark{width:100%;padding:.8rem}
+.lp-dialog .errorlist{list-style:none;margin:0 0 .6rem;padding:.6rem .9rem;border-radius:var(--radius-md);background:#fdecea;color:#b42318;font-size:.9rem}
+
+
+/* 17. Searchable dropdown (combobox.js) and form checks (formguard.js) ----- */
+.ss-combo{position:relative}
+.ss-combo-native{position:absolute!important;left:0;top:0;width:1px!important;height:1px!important;padding:0!important;border:0!important;opacity:0;pointer-events:none;overflow:hidden}
+.ss-combo-input{padding-right:3.6rem;text-overflow:ellipsis}
+.ss-combo-caret{position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-6px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);pointer-events:none;transition:transform .2s var(--ease)}
+.ss-combo.is-open .ss-combo-caret{transform:rotate(-135deg);margin-top:-2px}
+.ss-combo-clear{position:absolute;right:34px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:1.25rem;line-height:1;color:var(--muted);padding:2px 6px;border-radius:8px}
+.ss-combo-clear:hover{color:var(--ink);background:rgba(39,66,216,.08)}
+.ss-combo-list{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;max-height:260px;overflow:auto;margin:0;padding:6px;list-style:none;
+  background:#fff;border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:var(--shadow-lg)}
+.ss-combo-option{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 12px;border-radius:10px;cursor:pointer;color:var(--ink);font-size:.95rem}
+.ss-combo-option.is-active{background:rgba(111,134,255,.18)}
+.ss-combo-option.is-selected{font-weight:700;color:var(--ss-royal-deep)}
+.ss-combo-option.is-selected .ss-combo-name::before{content:"\2713\00a0"}
+.ss-combo-option.is-disabled{opacity:.45;cursor:not-allowed}
+.ss-combo-option mark{background:rgba(255,214,102,.7);color:inherit;padding:0 1px;border-radius:3px}
+.ss-combo-code{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.ss-combo-empty{padding:12px;color:var(--muted);font-size:.9rem;text-align:center}
+.guard-summary{margin-top:8px;min-height:1.3em;font-weight:600}
+.guard-error{margin-top:4px}

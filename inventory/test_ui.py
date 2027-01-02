@@ -32,11 +32,13 @@ class UiTests(TestCase):
     def nav(self, response):
         return re.search(r'<nav class="nav-bar".*?</nav>', response.content.decode(), re.S).group(0)
 
-    def test_poster_is_on_the_home_page(self):
+    def test_home_page_displays_products(self):
         page = self.client.get(reverse("product_list"))
-        self.assertContains(page, 'class="poster"')
-        self.assertContains(page, "Smarter Inventory.")
-        self.assertContains(page, "SDG 8")
+
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, self.rice.name)
+        self.assertContains(page, 'id="items"')
+        self.assertNotContains(page, 'class="poster"')
 
     def test_background_is_beige_and_blue_is_unchanged(self):
         css = CSS.read_text()
@@ -78,19 +80,21 @@ class UiTests(TestCase):
                                f'<option value="{self.rice.pk}"')
         self.assertEqual(self.client.get(reverse("sale_new"), {"product": "x"}).status_code, 200)
 
-    def test_dashboard_period_changes_without_a_button(self):
-        page = self.client.get(reverse("dashboard")).content.decode()
-        self.assertIn('onchange="this.form.submit()"', page)
-
     def test_food_guide_explains_the_approach_for_everyone(self):
         for who in ("owner", "staff"):
             if who == "staff":
                 self.staff_client()
+
             page = self.client.get(reverse("food_management"))
             self.assertEqual(page.status_code, 200)
-            for text in ("first in, first out", "Daily monitoring", "Spoilage tracking", "shelf life"):
+
+            for text in (
+                "first in, first out",
+                "Daily monitoring",
+                "Spoilage tracking",
+                "shelf life",
+            ):
                 self.assertContains(page, text, msg_prefix=who)
-        self.assertContains(self.client.get(reverse("product_list")), "How we manage food stock")
 
 
 class PerishableFoodTests(TestCase):

@@ -10,10 +10,11 @@ from .forecasting import Z, daily_demand, reorder_plan
 from .models import Product
 from .recommend import cover_days, on_order_quantity, plan_for, stocked_products
 from .views import get_business
+from .choice_widgets import ProductSelect
 
 
 class WhatIfForm(forms.Form):
-    product = forms.ModelChoiceField(queryset=Product.objects.none())
+    product = forms.ModelChoiceField(queryset=Product.objects.none(), widget=ProductSelect())
     demand_change = forms.IntegerField(
         label="Change in daily demand (%)", min_value=-90, max_value=500, initial=0)
     lead_days = forms.IntegerField(

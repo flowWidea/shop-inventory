@@ -4,16 +4,70 @@
 
 {% block content %}
 <h1 class="h3 mb-3">Write off stock</h1>
-<form method="post" class="col-md-6" novalidate>
+
+<form method="post" class="col-md-6" id="writeoff-form" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}
+
   {% for field in form %}
     <div class="mb-3">
-      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      <label class="form-label" for="{{ field.id_for_label }}">
+        {{ field.label }}
+      </label>
       {{ field }}
       {{ field.errors }}
     </div>
   {% endfor %}
+
   <button class="btn btn-danger" type="submit">Write off</button>
 </form>
+
+<script>
+const wf = document.getElementById("writeoff-form");
+
+SSGuard.attach(wf, {
+  enterMovesNext: false,
+
+  validateRow() {
+    const errs = [];
+    const batch = wf.querySelector("[name=batch]");
+    const qty = wf.querySelector("[name=quantity]");
+
+    if (!batch.value) {
+      errs.push({
+        el: batch,
+        msg: "Select the item to write off."
+      });
+    }
+
+    const left = batch.value && batch.selectedOptions[0]
+      ? Number(batch.selectedOptions[0].dataset.qty)
+      : null;
+
+    const qm = SSGuard.checkNumber(qty, {
+      required: true,
+      gt: 0,
+      label: "a quantity"
+    });
+
+    if (qm) {
+      errs.push({
+        el: qty,
+        msg: qm
+      });
+    } else if (left !== null && Number(qty.value) > left) {
+      errs.push({
+        el: qty,
+        msg: "Only " + left + " left in this batch."
+      });
+    }
+
+    return {
+      blank: false,
+      errors: errs
+    };
+  }
+});
+</script>
+
 {% endblock %}

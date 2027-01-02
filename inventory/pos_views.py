@@ -32,6 +32,9 @@ def read_lines(formset):
         if not data:
             continue
         product, price = data["product"], data["unit_price"]
+        if product.pk in seen:
+            raise ValueError(f"{product.name} is listed twice. Put it on one row.")
+        seen.add(product.pk)
         if price is None:
             price = default_price(product)
             if not price:

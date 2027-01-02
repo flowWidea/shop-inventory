@@ -4,20 +4,127 @@
 
 {% block content %}
 <div class="col-md-6">
-  
-  <form method="post" novalidate>
+
+  <form method="post" id="receive-form" data-today="{% now 'Y-m-d' %}" novalidate>
     {% csrf_token %}
     {{ form.non_field_errors }}
+
     {% for field in form %}
       <div class="mb-3">
-        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <label class="form-label" for="{{ field.id_for_label }}">
+          {{ field.label }}
+        </label>
+
         {{ field }}
+
         {% for error in field.errors %}
           <div class="text-danger small">{{ error }}</div>
         {% endfor %}
       </div>
     {% endfor %}
+
     <button class="btn btn-dark" type="submit">Add to stock</button>
   </form>
+
 </div>
+
+<script>
+const rf = document.getElementById("receive-form");
+const today = rf.dataset.today;
+const f = name => rf.querySelector("[name=" + name + "]");
+
+function dateProblem(el) {
+  return el.validity && el.validity.badInput
+    ? "Enter a valid date."
+    : "";
+}
+
+SSGuard.attach(rf, {
+  enterMovesNext: false,
+
+  validateRow() {
+    const errs = [];
+    const product = f("product");
+    const qty = f("quantity");
+    const cost = f("unit_cost");
+    const expiry = f("expiry_date");
+    const made = f("manufactured_on");
+
+    if (!product.value) {
+      errs.push({
+        el: product,
+        msg: "Select a product."
+      });
+    }
+
+    const qm = SSGuard.checkNumber(qty, {
+      required: true,
+      gt: 0,
+      label: "a quantity"
+    });
+
+    if (qm) {
+      errs.push({
+        el: qty,
+        msg: qm
+      });
+    }
+
+    const cm = SSGuard.checkNumber(cost, {
+      required: true,
+      min: 0,
+      label: "the cost per unit"
+    });
+
+    if (cm) {
+      errs.push({
+        el: cost,
+        msg: cm
+      });
+    }
+
+    const em = dateProblem(expiry);
+    const mm = dateProblem(made);
+
+    if (em) {
+      errs.push({
+        el: expiry,
+        msg: em
+      });
+    } else if (expiry.value && expiry.value < today) {
+      errs.push({
+        el: expiry,
+        msg: "This stock has already expired."
+      });
+    }
+
+    if (mm) {
+      errs.push({
+        el: made,
+        msg: mm
+      });
+    } else if (made.value && made.value > today) {
+      errs.push({
+        el: made,
+        msg: "The manufacture date is in the future."
+      });
+    } else if (
+      made.value &&
+      expiry.value &&
+      made.value > expiry.value
+    ) {
+      errs.push({
+        el: made,
+        msg: "It must be before the expiry date."
+      });
+    }
+
+    return {
+      blank: false,
+      errors: errs
+    };
+  }
+});
+</script>
+
 {% endblock %}

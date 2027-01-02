@@ -4,43 +4,122 @@
 
 {% block content %}
 <h1 class="h3 mb-3">{{ supplier.name }}</h1>
+
 <dl class="row small">
-  <dt class="col-sm-3">Phone</dt><dd class="col-sm-9">{{ supplier.phone|default:"Not recorded" }}</dd>
-  <dt class="col-sm-3">Address</dt><dd class="col-sm-9">{{ supplier.address|default:"Not recorded" }}</dd>
-  <dt class="col-sm-3">PAN or VAT</dt><dd class="col-sm-9">{{ supplier.pan_vat|default:"Not recorded" }}</dd>
-  <dt class="col-sm-3">Minimum order</dt><dd class="col-sm-9">{{ supplier.min_order_qty|floatformat:"-2" }}</dd>
-  <dt class="col-sm-3">Payment terms</dt><dd class="col-sm-9">{{ supplier.payment_terms|default:"Not recorded" }}</dd>
+  <dt class="col-sm-3">Phone</dt>
+  <dd class="col-sm-9">{{ supplier.phone|default:"Not recorded" }}</dd>
+
+  <dt class="col-sm-3">Address</dt>
+  <dd class="col-sm-9">{{ supplier.address|default:"Not recorded" }}</dd>
+
+  <dt class="col-sm-3">PAN or VAT</dt>
+  <dd class="col-sm-9">{{ supplier.pan_vat|default:"Not recorded" }}</dd>
+
+  <dt class="col-sm-3">Minimum order</dt>
+  <dd class="col-sm-9">{{ supplier.min_order_qty|floatformat:"-2" }}</dd>
+
+  <dt class="col-sm-3">Payment terms</dt>
+  <dd class="col-sm-9">{{ supplier.payment_terms|default:"Not recorded" }}</dd>
 </dl>
+
 <table class="table table-striped">
   <thead>
-    <tr><th>Product</th><th>Price (Rs)</th><th>Delivery (days)</th></tr>
+    <tr>
+      <th>Product</th>
+      <th>Price (Rs)</th>
+      <th>Delivery (days)</th>
+    </tr>
   </thead>
+
   <tbody>
     {% for row in prices %}
-      <tr><td>{{ row.product.name }}</td><td>{{ row.price }}</td><td>{{ row.lead_time_days }}</td></tr>
+      <tr>
+        <td>{{ row.product.name }}</td>
+        <td>{{ row.price }}</td>
+        <td>{{ row.lead_time_days }}</td>
+      </tr>
     {% empty %}
-      <tr><td colspan="3">No prices yet.</td></tr>
+      <tr>
+        <td colspan="3">No prices yet.</td>
+      </tr>
     {% endfor %}
   </tbody>
+
   {% if score %}
-  <p><strong>Reliability: {{ score.score }}/100.</strong>
-    On time {{ score.on_time }}%, quantity delivered {{ score.fill }}%, orders counted: {{ score.orders }}.</p>
-{% else %}
-  <p class="text-muted">No reliability score until an order is received.</p>
-{% endif %}
+  <p>
+    <strong>Reliability: {{ score.score }}/100.</strong>
+    On time {{ score.on_time }}%,
+    quantity delivered {{ score.fill }}%,
+    orders counted: {{ score.orders }}.
+  </p>
+  {% else %}
+  <p class="text-muted">
+    No reliability score until an order is received.
+  </p>
+  {% endif %}
 </table>
+
 <div class="col-md-6">
   <h2 class="h5">Add or update a price</h2>
-  <form method="post" novalidate>
+
+  <form method="post" id="price-form" novalidate>
     {% csrf_token %}
+
     {% for field in form %}
       <div class="mb-3">
-        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        <label class="form-label" for="{{ field.id_for_label }}">
+          {{ field.label }}
+        </label>
+
         {{ field }}
-        {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+
+        {% for error in field.errors %}
+          <div class="text-danger small">{{ error }}</div>
+        {% endfor %}
       </div>
     {% endfor %}
+
     <button class="btn btn-dark" type="submit">Save price</button>
   </form>
 </div>
+
+<script>
+const pf = document.getElementById("price-form");
+
+SSGuard.attach(pf, {
+  enterMovesNext: false,
+
+  validateRow() {
+    const errs = [];
+    const product = pf.querySelector("[name=product]");
+    const price = pf.querySelector("[name=price]");
+
+    if (!product.value) {
+      errs.push({
+        el: product,
+        msg: "Select a product."
+      });
+    }
+
+    const pm = SSGuard.checkNumber(price, {
+      required: true,
+      gt: 0,
+      label: "a price"
+    });
+
+    if (pm) {
+      errs.push({
+        el: price,
+        msg: pm
+      });
+    }
+
+    return {
+      blank: false,
+      errors: errs
+    };
+  }
+});
+</script>
+
 {% endblock %}

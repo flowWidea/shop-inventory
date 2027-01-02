@@ -3,6 +3,7 @@ from decimal import Decimal
 from django import forms
 
 from .models import Product, Sale
+from .choice_widgets import ProductSelect
 
 
 class SaleForm(forms.Form):
@@ -50,14 +51,14 @@ class SaleHeaderForm(forms.Form):
 class SaleLineForm(forms.Form):
     product = forms.ModelChoiceField(
         queryset=Product.objects.none(),
-        widget=forms.Select(attrs={"class": "form-select"}),
+        widget=ProductSelect(group="lines"),
     )
     quantity = forms.DecimalField(
         max_digits=10, decimal_places=2, min_value=Decimal("0.01"),
         widget=forms.NumberInput(attrs={"class": "form-control", "step": "0.01"}),
     )
     unit_price = forms.DecimalField(
-        required=False, max_digits=10, decimal_places=2, min_value=0,
+        required=False, max_digits=10, decimal_places=2, min_value=Decimal("0.01"),
         widget=forms.NumberInput(attrs={"class": "form-control", "step": "0.01"}),
     )
 
